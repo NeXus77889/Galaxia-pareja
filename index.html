@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Formación Galáctica 3D — Nube, Explosión y Galaxia (-12°)</title>
     
     <script src="vendor/three.min.js"></script>
@@ -381,7 +381,7 @@
             powerPreference: 'high-performance'
         });
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 760 ? 1.5 : 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 760 ? 1.25 : 2));
         renderer.setClearColor(0x000000, 1);
         container.appendChild(renderer.domElement);
 
@@ -477,7 +477,7 @@
                 const rBulge = Math.pow(Math.random(), 1.85) * 9.5;
 
                 const bx = rBulge * Math.sin(phi) * Math.cos(theta);
-                const by = rBulge * Math.cos(phi) * 0.68;
+                const by = rBulge * Math.cos(phi) * 0.85;
                 const bz = rBulge * Math.sin(phi) * Math.sin(theta);
 
                 radius = Math.hypot(bx, bz);
@@ -500,7 +500,7 @@
                 const spread = gauss * (0.34 + rNorm * 0.52);
                 angle = branchAngle + spinAngle + spread;
 
-                const diskThickness = Math.exp(-radius * 0.16) * 3.3 + (0.65 + rNorm * 1.25);
+                const diskThickness = Math.exp(-radius * 0.16) * 4.8 + (1.1 + rNorm * 2.1);
                 y = (Math.random() - 0.5) * 2 * diskThickness * Math.pow(Math.random(), 1.45);
                 speedFactor = 1.0;
 
@@ -550,11 +550,11 @@
         starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
 
         const starMat = new THREE.PointsMaterial({
-            size: 0.35,
+            size: 0.32,
             map: starTex,
             vertexColors: true,
             transparent: true,
-            opacity: 0.95,
+            opacity: 0.85,
             depthWrite: false,
             blending: THREE.AdditiveBlending
         });
@@ -616,11 +616,11 @@
         nebGeo.setAttribute('color', new THREE.BufferAttribute(nebCol, 3));
 
         const nebMat = new THREE.PointsMaterial({
-            size: 3.1,
+            size: 5.8,
             map: nebulaTex,
             vertexColors: true,
             transparent: true,
-            opacity: 0.23,
+            opacity: 0.37,
             depthWrite: false,
             blending: THREE.AdditiveBlending
         });
@@ -674,11 +674,11 @@
         dustGeo.setAttribute('color', new THREE.BufferAttribute(dustCol, 3));
 
         const dustMat = new THREE.PointsMaterial({
-            size: 2.8,
+            size: 4.0,
             map: nebulaTex,
             vertexColors: true,
             transparent: true,
-            opacity: 0.23,
+            opacity: 0.27,
             depthWrite: false,
             blending: THREE.NormalBlending
         });
@@ -1435,7 +1435,7 @@
                 }
             }
             dustGeo.attributes.position.needsUpdate = true;
-            dustMat.opacity = lerp(0.10, 0.23, formCurve);
+            dustMat.opacity = lerp(0.13, 0.27, formCurve);
 
             // ---------------------------------------------------------------------
             // D. BULBO CENTRAL VOLUMÉTRICO (CRECE CON LA CONTRACCIÓN Y SE ESTABILIZA)
@@ -1445,8 +1445,8 @@
             const coreVis = Math.max(coreBuild * (1.0 - smoothstep(0.47, 0.56, p) * 0.4), coreSettle);
 
             coreCenterMat.opacity = coreVis * 0.94;
-            coreMidMat.opacity    = coreVis * 0.36;
-            coreOuterMat.opacity  = coreVis * 0.22;
+            coreMidMat.opacity    = coreVis * 0.42;
+            coreOuterMat.opacity  = coreVis * 0.27;
 
             // ---------------------------------------------------------------------
             // E. DETONACIÓN DE SUPERNOVA (0.45 -> 0.74): FLASH, DOBLE ONDA FBM, RAYOS Y EYECCIÓN
@@ -1734,6 +1734,7 @@ Te amo.</div>
     <script src="app.js"></script>
 </body>
 </html>
+
 
 
 

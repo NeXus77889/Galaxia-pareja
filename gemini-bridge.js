@@ -129,9 +129,10 @@
     'vColor=color;vAlpha=uOpacity*mix(1.,coreFade,uCoreSoft)*(.78+.22*pulse+uBackground*.12*pulse);}'
   ].join(' ');
   const crispFragment=[
-    'varying vec3 vColor;varying float vAlpha;',
+    'varying vec3 vColor;varying float vAlpha;uniform float uBackground;',
     'void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;',
-    'float a=(1.-smoothstep(.22,1.,r))*.85+exp(-r*14.)*.15;',
+    'float a=mix(exp(-r*3.4)*.82+(1.-smoothstep(.12,1.,r))*.18,',
+    '(1.-smoothstep(.22,1.,r))*.85+exp(-r*14.)*.15,uBackground);',
     'gl_FragColor=vec4(vColor,a*vAlpha);}'
   ].join(' ');
   function crispField(count,isBackground){
@@ -157,17 +158,17 @@
           }
         }
         const r=starOrbitR[anchor],a=starOrbitA[anchor];
-        const scatter=i%5===0?1.9:.72;
+        const scatter=i%5===0?3.8:1.3;
         const rr=Math.max(.2,r+(Math.random()+Math.random()-1)*scatter);
         const aa=a+(Math.random()+Math.random()-1)*scatter/Math.max(2,r);
         x=Math.cos(aa)*rr;z=Math.sin(aa)*rr;
-        y=starOrbitY[anchor]+(Math.random()+Math.random()-1)*(2.1+rr*.065);
+        y=starOrbitY[anchor]+(Math.random()+Math.random()-1)*(4.0+rr*.13);
         speed[i]=.22/Math.pow(rr+2.4,.62);
       }
       pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z;
       const c=colors[Math.floor(Math.random()*colors.length)],l=.26+Math.pow(Math.random(),.65)*.70;
       col[i*3]=c.r*l;col[i*3+1]=c.g*l;col[i*3+2]=c.b*l;
-      size[i]=isBackground ? .65+Math.random()*1.25 : .70+Math.pow(Math.random(),3)*1.85;
+      size[i]=isBackground ? .65+Math.random()*1.25 : 1.65+Math.pow(Math.random(),3)*2.8;
       phase[i]=Math.random()*20;
     }
     geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
@@ -183,8 +184,8 @@
     const obj=new THREE.Points(geo,mat);obj.frustumCulled=false;
     (isBackground?backdrop:galaxyGroup).add(obj);crispMaterials.push({mat,isBackground});
   }
-  crispField(smallDevice?46000:145000,false);
-  crispField(smallDevice?26000:85000,true);
+  crispField(smallDevice?34000:145000,false);
+  crispField(smallDevice?18000:85000,true);
   function updateCrisp(){
     const fade=smoothstep(.50,.80,progress);
     for(const f of crispMaterials){
@@ -325,7 +326,7 @@
     const aspect=innerWidth/Math.max(1,innerHeight);
     camera.fov=2*Math.atan(Math.tan(THREE.MathUtils.degToRad(48/2))/Math.min(1,aspect))*180/Math.PI;
     camera.updateProjectionMatrix();
-    const ratio=Math.min(devicePixelRatio||1,innerWidth<=760?1.5:2);
+    const ratio=Math.min(devicePixelRatio||1,innerWidth<=760?1.25:2);
     if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
     for(const m of memories){
       const s=24*2*camera.position.distanceTo(controls.target)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/innerHeight;
