@@ -78,6 +78,9 @@
     const el=document.createElement(item.type==='video'?'video':'img');
     media=el;bounds=null;mediaRoot.replaceChildren(el);
     if(item.type==='video'){
+      el.addEventListener('play',()=>window.dispatchEvent(new Event('galaxy:video-play')));
+      el.addEventListener('pause',()=>window.dispatchEvent(new Event('galaxy:video-pause')));
+      el.addEventListener('ended',()=>window.dispatchEvent(new Event('galaxy:video-pause')));
       el.playsInline=true;el.setAttribute('playsinline','');el.preload='metadata';el.controls=true;
       el.tabIndex=0;el.setAttribute('aria-label','Reproducir o pausar video');
       const toggle=()=>{if(el.paused){const p=el.play();if(p)p.catch(()=>{});}else el.pause();};
@@ -106,7 +109,10 @@
   function close(){
     if(!showing||closing)return;
     closing=true;
-    if(media && media.tagName==='VIDEO')media.pause();
+    if(media && media.tagName==='VIDEO'){
+      media.pause();
+      window.dispatchEvent(new Event('galaxy:video-pause'));
+    }
     if(progress===0){finish();return;}
     animate(0);
   }

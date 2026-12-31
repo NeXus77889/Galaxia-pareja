@@ -1,4 +1,9 @@
 window.GALAXIA = {
+ musica: {
+   src: 'canción/Nuestro Sueño, Grupo Niche, Video Letra - Salsa Power.mp3',
+   titulo: 'Nuestro Sueño',
+   artista: 'Grupo Niche'
+ },
  visual: {
    inclinacion: 24, // Inclinación del disco en el eje X, de 0 a 85
    orientacion: -38, // Giro del disco en el eje Z, en grados
