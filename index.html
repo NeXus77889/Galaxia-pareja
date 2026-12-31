@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Formación Galáctica 3D — Nube, Explosión y Galaxia (-12°)</title>
+    
+    <script src="vendor/three.min.js"></script>
+    <script src="vendor/orbit-controls.js"></script>
+    <script src="config.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            font-family: 'Inter', sans-serif;
+            background-color: #000000;
+            color: #e2e8f0;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            user-select: none;
+            touch-action: none;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        /* Panel HUD minimalista oscuro */
+        .hud-panel {
+            background: rgba(5, 8, 16, 0.82);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.94);
+        }
+
+        .hud-panel.collapsed .hud-body {
+            display: none;
+        }
+
+        /* Sliders estilizados */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(148, 163, 184, 0.18);
+            height: 4px;
+            border-radius: 999px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #bae6fd;
+            border: 2px solid #040711;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover,
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.22);
+            background: #f0f9ff;
+        }
+
+        .ortho-btn, .phase-pill {
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            color: #94a3b8;
+            transition: all 0.18s ease;
+        }
+
+        .ortho-btn:hover, .phase-pill:hover {
+            background: rgba(30, 41, 59, 0.85);
+            color: #f8fafc;
+        }
+
+        .ortho-btn.active, .phase-pill.active {
+            background: rgba(14, 116, 144, 0.34);
+            border-color: rgba(56, 189, 248, 0.52);
+            color: #e0f2fe;
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
+        }
+
+        .mono-num {
+            font-family: 'JetBrains Mono', monospace;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"><canvas id="space" aria-label="Galaxia 3D"></canvas></div>
+
+    <!-- Indicador superior izquierdo minimalista de fase y orientación -->
+    <div class="fixed top-3 left-3 sm:top-4 sm:left-4 z-40 pointer-events-none flex flex-col gap-1.5 max-w-[calc(100vw-1.5rem)]">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full hud-panel text-[11px] sm:text-xs text-slate-200 w-fit">
+            <span id="phaseDot" class="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+            <span id="phaseBadgeText" class="font-medium tracking-wide truncate">Fase 1 · Nube Primordial</span>
+            <span class="text-slate-600">|</span>
+            <span id="progressBadge" class="mono-num text-[10px] sm:text-[11px] text-sky-300">00.0%</span>
+        </div>
+        <div class="hidden md:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/10 text-[11px] text-slate-400 w-fit">
+            <span>Arrastra para rotar 360° · Pellizca o rueda para zoom · Clic derecho para desplazar</span>
+        </div>
+    </div>
+
+    <!-- Panel de control minimalista y responsivo en esquina inferior derecha -->
+    <aside id="controlsHud" class="collapsed fixed bottom-3 right-3 left-3 sm:left-auto sm:bottom-4 sm:right-4 sm:w-[365px] z-50 rounded-2xl p-3.5 sm:p-4 hud-panel transition-all duration-200" aria-label="Controles de Formación Cósmica">
+        <!-- Cabecera compacta -->
+        <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0 shadow-[0_0_8px_#38bdf8]"></span>
+                <h1 class="text-xs font-semibold uppercase tracking-wider text-slate-200 truncate">Génesis Galáctica</h1>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="playPauseBtn" class="px-2.5 py-1.5 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-900/90 hover:bg-slate-800 text-sky-300 border border-white/10 transition cursor-pointer">
+                    Pausar
+                </button>
+                <button id="replayBtn" title="Reiniciar secuencia desde 0%" class="px-2.5 py-1.5 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-white/10 transition cursor-pointer">
+                    Reiniciar
+                </button>
+                <button id="collapseBtn" title="Minimizar panel" class="p-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-slate-400 border border-white/10 transition cursor-pointer">
+                    <svg id="chevronIcon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Cuerpo desplegable -->
+        <div class="hud-body mt-3 pt-3 border-t border-white/10 space-y-3">
+            <!-- Línea de tiempo interactiva (0% - 100%) -->
+            <div>
+                <div class="flex justify-between items-center text-[11px] text-slate-400 mb-1.5">
+                    <span id="timelinePhaseDesc" class="text-slate-300 font-medium truncate">1. Nube Primordial</span>
+                    <span id="timeLabel" class="mono-num text-sky-300 shrink-0 ml-2">0.0s / 28.0s</span>
+                </div>
+                <input type="range" id="timelineSlider" min="0" max="1000" value="0" class="w-full">
+                <!-- Saltos directos a las 4 fases -->
+                <div class="grid grid-cols-4 gap-1 mt-2">
+                    <button data-target="0.04" class="phase-pill active py-1 px-1.5 rounded-md text-[10px] font-medium text-center cursor-pointer truncate">1. Nube</button>
+                    <button data-target="0.32" class="phase-pill py-1 px-1.5 rounded-md text-[10px] font-medium text-center cursor-pointer truncate">2. Colapso</button>
+                    <button data-target="0.54" class="phase-pill py-1 px-1.5 rounded-md text-[10px] font-medium text-center cursor-pointer truncate">3. Explosión</button>
+                    <button data-target="0.88" class="phase-pill py-1 px-1.5 rounded-md text-[10px] font-medium text-center cursor-pointer truncate">4. Galaxia</button>
+                </div>
+            </div>
+
+            <!-- Interruptor Ortogonal estricto: Horizontal (-12°) vs Vertical (90°) -->
+            <div>
+                <div class="flex justify-between items-center text-[11px] text-slate-400 mb-1.5">
+                    <span>Inclinación ortogonal</span>
+                    <span id="orientAngleLabel" class="mono-num text-sky-300">-12°</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button id="btnHorizontal" class="ortho-btn active py-1.5 px-2.5 rounded-lg text-[11px] font-medium cursor-pointer flex items-center justify-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <ellipse cx="12" cy="12" rx="9" ry="3.5" stroke-width="1.8" transform="rotate(-12 12 12)"></ellipse>
+                        </svg>
+                        <span>Horizontal (-12°)</span>
+                    </button>
+                    <button id="btnVertical" class="ortho-btn py-1.5 px-2.5 rounded-lg text-[11px] font-medium cursor-pointer flex items-center justify-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <ellipse cx="12" cy="12" rx="3.5" ry="9" stroke-width="1.8"></ellipse>
+                        </svg>
+                        <span>Vertical (90°)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sliders sincronizados: Altura Y, Zoom y Velocidad -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                    <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                        <span>Altura Y</span>
+                        <span id="heightVal" class="mono-num text-slate-200">+24</span>
+                    </div>
+                    <input type="range" id="heightSlider" min="-75" max="75" value="24" class="w-full">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                        <span>Zoom</span>
+                        <span id="zoomVal" class="mono-num text-slate-200">62</span>
+                    </div>
+                    <input type="range" id="zoomSlider" min="16" max="155" value="62" class="w-full">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                        <span>Velocidad</span>
+                        <span id="speedVal" class="mono-num text-sky-300">1.0x</span>
+                    </div>
+                    <input type="range" id="speedSlider" min="10" max="250" value="100" class="w-full">
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <script>
+        // =========================================================================
+        // 1. UTILIDADES MATEMÁTICAS Y TEXTURAS ASTRONÓMICAS PROCEDURALES
+        // =========================================================================
+        const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const smoothstep = (e0, e1, x) => {
+            const t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);
+            return t * t * (3.0 - 2.0 * t);
+        };
+
+        /**
+         * Disco estelar puntual con núcleo blanco-azulado y corona cian suave
+         */
+        function createStarPointTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            grad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+            grad.addColorStop(0.16, 'rgba(240, 249, 255, 0.95)');
+            grad.addColorStop(0.38, 'rgba(56, 189, 248, 0.30)');
+            grad.addColorStop(0.72, 'rgba(2, 132, 199, 0.06)');
+            grad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * Textura orgánica multi-lóbulo con bordes ultra-suaves para gas y polvo cósmico
+         * Evita manchas negras duras y produce transiciones naturales
+         */
+        function createOrganicNebulaTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 160;
+            canvas.height = 160;
+            const ctx = canvas.getContext('2d');
+
+            const lobes = [
+                { x: 80, y: 80, r: 74, a: 0.34 },
+                { x: 56, y: 68, r: 54, a: 0.26 },
+                { x: 104, y: 88, r: 52, a: 0.25 },
+                { x: 72, y: 104, r: 48, a: 0.22 },
+                { x: 92, y: 56, r: 46, a: 0.22 },
+                { x: 64, y: 86, r: 38, a: 0.18 }
+            ];
+
+            lobes.forEach(b => {
+                const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+                g.addColorStop(0.0, `rgba(255, 255, 255, ${b.a})`);
+                g.addColorStop(0.45, `rgba(255, 255, 255, ${b.a * 0.42})`);
+                g.addColorStop(0.80, `rgba(255, 255, 255, ${b.a * 0.10})`);
+                g.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+                ctx.fillStyle = g;
+                ctx.fillRect(0, 0, 160, 160);
+            });
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * Destello anamórfico + difracción de 6 puntas para el estallido de supernova
+         */
+        function createSupernovaFlareTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            const cx = 256, cy = 256;
+
+            const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, 136);
+            core.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+            core.addColorStop(0.14, 'rgba(240, 249, 255, 0.96)');
+            core.addColorStop(0.34, 'rgba(186, 230, 253, 0.55)');
+            core.addColorStop(0.66, 'rgba(56, 189, 248, 0.16)');
+            core.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+            ctx.fillStyle = core;
+            ctx.fillRect(0, 0, 512, 512);
+
+            function drawSpike(angleRad, length, thickness, alpha) {
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(angleRad);
+                const grad = ctx.createLinearGradient(-length, 0, length, 0);
+                grad.addColorStop(0.0, 'rgba(56, 189, 248, 0)');
+                grad.addColorStop(0.34, `rgba(186, 230, 253, ${alpha * 0.50})`);
+                grad.addColorStop(0.5, `rgba(255, 255, 255, ${alpha})`);
+                grad.addColorStop(0.66, `rgba(186, 230, 253, ${alpha * 0.50})`);
+                grad.addColorStop(1.0, 'rgba(56, 189, 248, 0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(-length, -thickness * 0.5, length * 2, thickness);
+                ctx.restore();
+            }
+
+            // Haz anamórfico horizontal principal
+            drawSpike(0, 254, 4.2, 1.0);
+            drawSpike(0, 244, 15.0, 0.30);
+            // Aguja vertical y puntas diagonales
+            drawSpike(Math.PI * 0.5, 224, 3.2, 0.92);
+            drawSpike(Math.PI / 3, 182, 2.2, 0.72);
+            drawSpike(-Math.PI / 3, 182, 2.2, 0.72);
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * Destello afilado de 4 puntas para estrellas luminosas de primer plano
+         */
+        function createDiffractionFlareTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            const cx = 128, cy = 128;
+
+            const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, 56);
+            core.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+            core.addColorStop(0.14, 'rgba(224, 242, 254, 0.92)');
+            core.addColorStop(0.38, 'rgba(56, 189, 248, 0.28)');
+            core.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+            ctx.fillStyle = core;
+            ctx.fillRect(0, 0, 256, 256);
+
+            const hGrad = ctx.createLinearGradient(0, cy, 256, cy);
+            hGrad.addColorStop(0.0, 'rgba(56, 189, 248, 0)');
+            hGrad.addColorStop(0.34, 'rgba(186, 230, 253, 0.48)');
+            hGrad.addColorStop(0.5, 'rgba(255, 255, 255, 1.0)');
+            hGrad.addColorStop(0.66, 'rgba(186, 230, 253, 0.48)');
+            hGrad.addColorStop(1.0, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = hGrad;
+            ctx.fillRect(0, cy - 1.2, 256, 2.4);
+
+            const vGrad = ctx.createLinearGradient(cx, 0, cx, 256);
+            vGrad.addColorStop(0.0, 'rgba(56, 189, 248, 0)');
+            vGrad.addColorStop(0.34, 'rgba(186, 230, 253, 0.48)');
+            vGrad.addColorStop(0.5, 'rgba(255, 255, 255, 1.0)');
+            vGrad.addColorStop(0.66, 'rgba(186, 230, 253, 0.48)');
+            vGrad.addColorStop(1.0, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = vGrad;
+            ctx.fillRect(cx - 1.2, 0, 2.4, 256);
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // =========================================================================
+        // 2. ESCENA, CÁMARA, RENDERIZADOR Y ORBITCONTROLS
+        // =========================================================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(
+            48,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            2600
+        );
+        camera.position.set(0, 24, 62);
+
+        const renderer = new THREE.WebGLRenderer({
+            canvas: document.getElementById('space'),
+            antialias: true,
+            powerPreference: 'high-performance'
+        });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 760 ? 1.5 : 2));
+        renderer.setClearColor(0x000000, 1);
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.rotateSpeed = 0.72;
+        controls.zoomSpeed = 0.92;
+        controls.panSpeed = 0.68;
+        controls.minDistance = 14;
+        controls.maxDistance = 185;
+        controls.target.set(0, 0, 0);
+
+        const starTex = createStarPointTexture();
+        const nebulaTex = createOrganicNebulaTexture();
+        const supernovaFlareTex = createSupernovaFlareTexture();
+        const flareTex = createDiffractionFlareTexture();
+
+        // =========================================================================
+        // 3. PALETA EXACTA DE AZULES PROFUNDOS Y CELESTES SUAVES SOBRE NEGRO PURO
+        // =========================================================================
+        const GALAXY_RADIUS = 42;
+        const BRANCHES = 4;
+        const SPIN_FACTOR = 2.65;
+
+        const colBulgeWhiteBlue = new THREE.Color('#f0f9ff'); // Blanco-azulado núcleo
+        const colIceSky         = new THREE.Color('#bae6fd'); // Celeste hielo suave
+        const colSoftCyan       = new THREE.Color('#38bdf8'); // Cian suave en brazos
+        const colSapphire       = new THREE.Color('#0284c7'); // Azul zafiro
+        const colCobalt         = new THREE.Color('#1d4ed8'); // Azul cobalto profundo
+        const colMidnight       = new THREE.Color('#0f172a'); // Azul medianoche bordes exteriores
+
+        // Grupo principal con inclinación base fija a -12°
+        const galaxyGroup = new THREE.Group();
+        let isVerticalMode = false;
+        let targetRotZ = THREE.MathUtils.degToRad(-12);
+        let targetRotX = 0;
+        galaxyGroup.rotation.z = targetRotZ;
+        galaxyGroup.rotation.x = targetRotX;
+        scene.add(galaxyGroup);
+
+        // =========================================================================
+        // 4. ELEMENTOS DE LA SECUENCIA CÓSMICA (NUBE -> CONTRACCIÓN -> GALAXIA 3D)
+        // =========================================================================
+
+        // --- A. 48,000 Estrellas Principales (Nube Primordial -> Espiral de 4 Brazos y Bulbo 3D) ---
+        const STAR_COUNT = window.innerWidth <= 760 ? 18000 : 48000;
+        const starGeo = new THREE.BufferGeometry();
+        const starPos = new Float32Array(STAR_COUNT * 3);
+        const starCol = new Float32Array(STAR_COUNT * 3);
+
+        // Estados iniciales en Nube Primordial
+        const starCloudPos = new Float32Array(STAR_COUNT * 3);
+        const starCloudDrift = new Float32Array(STAR_COUNT * 3);
+        const starCollapseSeed = new Float32Array(STAR_COUNT);
+
+        // Estados finales en Galaxia Espiral 3D
+        const starOrbitR = new Float32Array(STAR_COUNT);
+        const starOrbitA = new Float32Array(STAR_COUNT);
+        const starOrbitY = new Float32Array(STAR_COUNT);
+        const starSpeed = new Float32Array(STAR_COUNT);
+
+        for (let i = 0; i < STAR_COUNT; i++) {
+            const idx = i * 3;
+
+            // 1. Posición en Nube Primordial irregular 3D
+            const uC = Math.random();
+            const vC = Math.random();
+            const thetaC = uC * Math.PI * 2;
+            const phiC = Math.acos(2 * vC - 1);
+            const rC = 8 + Math.pow(Math.random(), 0.72) * 58;
+
+            starCloudPos[idx]     = rC * Math.sin(phiC) * Math.cos(thetaC) * 1.25;
+            starCloudPos[idx + 1] = rC * Math.cos(phiC) * 0.65;
+            starCloudPos[idx + 2] = rC * Math.sin(phiC) * Math.sin(thetaC) * 1.25;
+
+            starCloudDrift[idx]     = (Math.random() - 0.5) * 2.2;
+            starCloudDrift[idx + 1] = (Math.random() - 0.5) * 1.6;
+            starCloudDrift[idx + 2] = (Math.random() - 0.5) * 2.2;
+            starCollapseSeed[i]     = Math.random();
+
+            // 2. Destino final en Galaxia Espiral 3D (Bulbo Esferoidal + Disco 4 Brazos + Halo)
+            const popRoll = Math.random();
+            let radius, angle, y, speedFactor;
+            const c = new THREE.Color();
+
+            if (popRoll < 0.16) {
+                // Bulbo central esferoidal 3D
+                const u = Math.random();
+                const v = Math.random();
+                const theta = u * 2.0 * Math.PI;
+                const phi = Math.acos(2.0 * v - 1.0);
+                const rBulge = Math.pow(Math.random(), 1.85) * 9.5;
+
+                const bx = rBulge * Math.sin(phi) * Math.cos(theta);
+                const by = rBulge * Math.cos(phi) * 0.68;
+                const bz = rBulge * Math.sin(phi) * Math.sin(theta);
+
+                radius = Math.hypot(bx, bz);
+                angle = Math.atan2(bz, bx);
+                y = by;
+                speedFactor = 1.08;
+
+                const bNorm = Math.min(1, rBulge / 9.5);
+                c.lerpColors(colBulgeWhiteBlue, colIceSky, Math.pow(bNorm, 0.85));
+            } else if (popRoll < 0.90) {
+                // Disco espiral principal de 4 brazos logarítmicos
+                const rNorm = Math.pow(Math.random(), 1.38);
+                radius = 1.8 + rNorm * (GALAXY_RADIUS - 1.8);
+
+                const branchIdx = i % BRANCHES;
+                const branchAngle = (branchIdx / BRANCHES) * Math.PI * 2;
+                const spinAngle = Math.log(1 + radius * 0.42) * SPIN_FACTOR * 2.08;
+
+                const gauss = (Math.random() + Math.random() + Math.random() - 1.5) * 0.65;
+                const spread = gauss * (0.34 + rNorm * 0.52);
+                angle = branchAngle + spinAngle + spread;
+
+                const diskThickness = Math.exp(-radius * 0.16) * 3.3 + (0.65 + rNorm * 1.25);
+                y = (Math.random() - 0.5) * 2 * diskThickness * Math.pow(Math.random(), 1.45);
+                speedFactor = 1.0;
+
+                if (rNorm < 0.16) {
+                    c.lerpColors(colBulgeWhiteBlue, colIceSky, rNorm / 0.16);
+                } else if (rNorm < 0.42) {
+                    c.lerpColors(colIceSky, colSoftCyan, (rNorm - 0.16) / 0.26);
+                } else if (rNorm < 0.68) {
+                    c.lerpColors(colSoftCyan, colSapphire, (rNorm - 0.42) / 0.26);
+                } else if (rNorm < 0.88) {
+                    c.lerpColors(colSapphire, colCobalt, (rNorm - 0.68) / 0.20);
+                } else {
+                    c.lerpColors(colCobalt, colMidnight, (rNorm - 0.88) / 0.12);
+                }
+
+                if (Math.abs(gauss) < 0.22 && rNorm > 0.12 && rNorm < 0.78 && Math.random() > 0.72) {
+                    c.lerp(colBulgeWhiteBlue, 0.68);
+                }
+            } else {
+                // Halo estelar envolvente 3D
+                const rNorm = Math.pow(Math.random(), 1.15);
+                radius = rNorm * (GALAXY_RADIUS * 1.18);
+                angle = Math.random() * Math.PI * 2;
+                const haloSpread = (Math.random() - 0.5) * (5.5 + (1 - rNorm) * 6.5);
+                y = haloSpread * Math.pow(Math.random(), 1.2);
+                speedFactor = 0.75;
+
+                c.lerpColors(colSapphire, colMidnight, 0.35 + rNorm * 0.65);
+                c.multiplyScalar(0.75);
+            }
+
+            starOrbitR[i] = radius;
+            starOrbitA[i] = angle;
+            starOrbitY[i] = y;
+            starSpeed[i] = (0.22 / Math.pow(radius + 2.4, 0.62)) * speedFactor;
+
+            starPos[idx]     = starCloudPos[idx];
+            starPos[idx + 1] = starCloudPos[idx + 1];
+            starPos[idx + 2] = starCloudPos[idx + 2];
+
+            starCol[idx]     = c.r;
+            starCol[idx + 1] = c.g;
+            starCol[idx + 2] = c.b;
+        }
+
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+
+        const starMat = new THREE.PointsMaterial({
+            size: 0.35,
+            map: starTex,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.95,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        const galaxyStars = new THREE.Points(starGeo, starMat);
+        galaxyGroup.add(galaxyStars);
+
+        // --- B. 2,800 Nubes Volumétricas de Gas Ionizado (Azules Profundos y Celestes Suaves) ---
+        const NEBULA_COUNT = window.innerWidth <= 760 ? 1000 : 2800;
+        const nebGeo = new THREE.BufferGeometry();
+        const nebPos = new Float32Array(NEBULA_COUNT * 3);
+        const nebCol = new Float32Array(NEBULA_COUNT * 3);
+        const nebCloudPos = new Float32Array(NEBULA_COUNT * 3);
+        const nebOrbitR = new Float32Array(NEBULA_COUNT);
+        const nebOrbitA = new Float32Array(NEBULA_COUNT);
+        const nebOrbitY = new Float32Array(NEBULA_COUNT);
+        const nebSpeed = new Float32Array(NEBULA_COUNT);
+
+        for (let i = 0; i < NEBULA_COUNT; i++) {
+            const idx = i * 3;
+            const thetaC = Math.random() * Math.PI * 2;
+            const phiC = Math.acos(2 * Math.random() - 1);
+            const rC = 6 + Math.random() * 52;
+            nebCloudPos[idx]     = rC * Math.sin(phiC) * Math.cos(thetaC) * 1.2;
+            nebCloudPos[idx + 1] = rC * Math.cos(phiC) * 0.6;
+            nebCloudPos[idx + 2] = rC * Math.sin(phiC) * Math.sin(thetaC) * 1.2;
+
+            const rNorm = 0.08 + Math.pow(Math.random(), 1.18) * 0.92;
+            const radius = rNorm * (GALAXY_RADIUS * 1.03);
+            const branchIdx = i % BRANCHES;
+            const branchAngle = (branchIdx / BRANCHES) * Math.PI * 2;
+            const spinAngle = Math.log(1 + radius * 0.42) * SPIN_FACTOR * 2.08;
+            const spread = (Math.random() - 0.5) * (0.48 + rNorm * 0.45);
+            const angle = branchAngle + spinAngle + spread;
+            const y = (Math.random() - 0.5) * (1.2 + Math.exp(-radius * 0.18) * 1.4);
+
+            nebOrbitR[i] = radius;
+            nebOrbitA[i] = angle;
+            nebOrbitY[i] = y;
+            nebSpeed[i] = 0.22 / Math.pow(radius + 2.4, 0.62);
+
+            const c = new THREE.Color();
+            if (rNorm < 0.26) {
+                c.lerpColors(colIceSky, colSoftCyan, (rNorm - 0.08) / 0.18);
+            } else if (rNorm < 0.55) {
+                c.lerpColors(colSoftCyan, colSapphire, (rNorm - 0.26) / 0.29);
+            } else if (rNorm < 0.80) {
+                c.lerpColors(colSapphire, colCobalt, (rNorm - 0.55) / 0.25);
+            } else {
+                c.lerpColors(colCobalt, colMidnight, (rNorm - 0.80) / 0.20);
+            }
+            c.multiplyScalar(0.16);
+
+            nebCol[idx]     = c.r;
+            nebCol[idx + 1] = c.g;
+            nebCol[idx + 2] = c.b;
+        }
+
+        nebGeo.setAttribute('position', new THREE.BufferAttribute(nebPos, 3));
+        nebGeo.setAttribute('color', new THREE.BufferAttribute(nebCol, 3));
+
+        const nebMat = new THREE.PointsMaterial({
+            size: 3.1,
+            map: nebulaTex,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.23,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        const galaxyNebula = new THREE.Points(nebGeo, nebMat);
+        galaxyGroup.add(galaxyNebula);
+
+        // --- C. 1,350 Carriles Suaves de Polvo Cósmico Oscuro (Opacidad 0.34, textura multi-lóbulo) ---
+        const DUST_COUNT = window.innerWidth <= 760 ? 550 : 1350;
+        const dustGeo = new THREE.BufferGeometry();
+        const dustPos = new Float32Array(DUST_COUNT * 3);
+        const dustCol = new Float32Array(DUST_COUNT * 3);
+        const dustCloudPos = new Float32Array(DUST_COUNT * 3);
+        const dustOrbitR = new Float32Array(DUST_COUNT);
+        const dustOrbitA = new Float32Array(DUST_COUNT);
+        const dustOrbitY = new Float32Array(DUST_COUNT);
+        const dustSpeed = new Float32Array(DUST_COUNT);
+
+        const dustAbyss = new THREE.Color('#030712');
+        const dustSlate = new THREE.Color('#090d16');
+
+        for (let i = 0; i < DUST_COUNT; i++) {
+            const idx = i * 3;
+            const thetaC = Math.random() * Math.PI * 2;
+            const phiC = Math.acos(2 * Math.random() - 1);
+            const rC = 8 + Math.random() * 48;
+            dustCloudPos[idx]     = rC * Math.sin(phiC) * Math.cos(thetaC) * 1.15;
+            dustCloudPos[idx + 1] = rC * Math.cos(phiC) * 0.55;
+            dustCloudPos[idx + 2] = rC * Math.sin(phiC) * Math.sin(thetaC) * 1.15;
+
+            const rNorm = 0.14 + Math.random() * 0.78;
+            const radius = rNorm * (GALAXY_RADIUS * 0.94);
+            const branchIdx = i % BRANCHES;
+            const branchAngle = (branchIdx / BRANCHES) * Math.PI * 2 + 0.28;
+            const spinAngle = Math.log(1 + radius * 0.42) * SPIN_FACTOR * 2.08;
+            const spread = (Math.random() - 0.5) * 0.42;
+            const angle = branchAngle + spinAngle + spread;
+            const y = (Math.random() - 0.5) * 0.65;
+
+            dustOrbitR[i] = radius;
+            dustOrbitA[i] = angle;
+            dustOrbitY[i] = y;
+            dustSpeed[i] = 0.22 / Math.pow(radius + 2.4, 0.62);
+
+            const dc = new THREE.Color().lerpColors(dustAbyss, dustSlate, Math.random());
+            dustCol[idx]     = dc.r;
+            dustCol[idx + 1] = dc.g;
+            dustCol[idx + 2] = dc.b;
+        }
+
+        dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+        dustGeo.setAttribute('color', new THREE.BufferAttribute(dustCol, 3));
+
+        const dustMat = new THREE.PointsMaterial({
+            size: 2.8,
+            map: nebulaTex,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.23,
+            depthWrite: false,
+            blending: THREE.NormalBlending
+        });
+        const galaxyDust = new THREE.Points(dustGeo, dustMat);
+        galaxyGroup.add(galaxyDust);
+
+        // --- D. Núcleo / Bulbo Esferoidal Central en Capas Volumétricas ---
+        const coreCenterMat = new THREE.SpriteMaterial({
+            map: starTex,
+            color: new THREE.Color('#f0f9ff'),
+            transparent: true,
+            opacity: 0.0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const coreCenter = new THREE.Sprite(coreCenterMat);
+        coreCenter.scale.set(13.5, 8.5, 1);
+        galaxyGroup.add(coreCenter);
+
+        const coreMidMat = new THREE.SpriteMaterial({
+            map: nebulaTex,
+            color: new THREE.Color('#7dd3fc'),
+            transparent: true,
+            opacity: 0.0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const coreMid = new THREE.Sprite(coreMidMat);
+        coreMid.scale.set(22, 13.5, 1);
+        galaxyGroup.add(coreMid);
+
+        const coreOuterMat = new THREE.SpriteMaterial({
+            map: nebulaTex,
+            color: new THREE.Color('#0284c7'),
+            transparent: true,
+            opacity: 0.0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const coreOuter = new THREE.Sprite(coreOuterMat);
+        coreOuter.scale.set(34, 20, 1);
+        galaxyGroup.add(coreOuter);
+
+        // =========================================================================
+        // 5. DETONACIÓN DE SUPERNOVA (FASE 3: ONDAS FBM, RAYOS Y EYECCIÓN BALÍSTICA)
+        // =========================================================================
+
+        // --- A. Destello Anamórfico Singular ---
+        const supernovaFlareMat = new THREE.SpriteMaterial({
+            map: supernovaFlareTex,
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const supernovaFlare = new THREE.Sprite(supernovaFlareMat);
+        scene.add(supernovaFlare);
+
+        // --- B. Doble Onda de Choque Esférica con Ruido Fractal FBM ---
+        const shockVertexShader = `
+            uniform float uTime;
+            uniform float uTurbulence;
+            varying vec3 vNormal;
+            varying vec3 vLocalPos;
+            varying vec3 vViewDir;
+
+            float hash(vec3 p) {
+                p = fract(p * 0.3183099 + 0.1);
+                p *= 17.0;
+                return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+            }
+
+            float noise(vec3 x) {
+                vec3 i = floor(x);
+                vec3 f = fract(x);
+                f = f * f * (3.0 - 2.0 * f);
+                return mix(
+                    mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                        mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+                    mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                        mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+                    f.z
+                );
+            }
+
+            void main() {
+                vLocalPos = position;
+                float ripple = noise(position * 5.5 + vec3(uTime * 0.65)) * uTurbulence;
+                vec3 displaced = position * (1.0 + ripple);
+
+                vec4 worldPos = modelMatrix * vec4(displaced, 1.0);
+                vNormal = normalize(mat3(modelMatrix) * normal);
+                vViewDir = normalize(cameraPosition - worldPos.xyz);
+
+                gl_Position = projectionMatrix * viewMatrix * worldPos;
+            }
+        `;
+
+        const shockFragmentShader = `
+            uniform float uTime;
+            uniform float uOpacity;
+            uniform vec3 uOuterColor;
+            uniform vec3 uInnerColor;
+            varying vec3 vNormal;
+            varying vec3 vLocalPos;
+            varying vec3 vViewDir;
+
+            float hash(vec3 p) {
+                p = fract(p * 0.3183099 + 0.1);
+                p *= 17.0;
+                return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+            }
+
+            float noise(vec3 x) {
+                vec3 i = floor(x);
+                vec3 f = fract(x);
+                f = f * f * (3.0 - 2.0 * f);
+                return mix(
+                    mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                        mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+                    mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                        mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+                    f.z
+                );
+            }
+
+            float fbm(vec3 p) {
+                float v = 0.0;
+                float a = 0.5;
+                for (int i = 0; i < 4; i++) {
+                    v += a * noise(p);
+                    p *= 2.1;
+                    a *= 0.5;
+                }
+                return v;
+            }
+
+            void main() {
+                float ndotv = abs(dot(normalize(vNormal), normalize(vViewDir)));
+                float rim = clamp(1.0 - ndotv, 0.0, 1.0);
+                float turb = fbm(normalize(vLocalPos) * 7.0 + vec3(uTime * 0.4));
+
+                float outerRim = smoothstep(0.66, 0.96, rim) * (1.0 - smoothstep(0.96, 1.0, rim));
+                float midBand  = smoothstep(0.30, 0.78, rim) * (1.0 - smoothstep(0.78, 0.95, rim));
+                float innerGlow = pow(rim, 1.4);
+
+                vec3 col = uInnerColor * (innerGlow * 0.4 + midBand * (1.1 + 0.4 * turb));
+                col += uOuterColor * outerRim * (1.5 + 0.35 * turb);
+
+                float alpha = (innerGlow * 0.32 + midBand * 0.62 + outerRim * 0.85) * uOpacity;
+                gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
+            }
+        `;
+
+        const shockGeo = new THREE.SphereGeometry(1.0, 84, 84);
+
+        // Onda de choque frontal exterior (Cian suave #38bdf8 + Zafiro #0284c7)
+        const outerShockMat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            side: THREE.DoubleSide,
+            uniforms: {
+                uTime: { value: 0 },
+                uTurbulence: { value: 0.075 },
+                uOpacity: { value: 0.0 },
+                uOuterColor: { value: new THREE.Color('#38bdf8') },
+                uInnerColor: { value: new THREE.Color('#0284c7') }
+            },
+            vertexShader: shockVertexShader,
+            fragmentShader: shockFragmentShader
+        });
+        const outerShockShell = new THREE.Mesh(shockGeo, outerShockMat);
+        outerShockShell.visible = false;
+        scene.add(outerShockShell);
+
+        // Onda de choque secundaria interior (Blanco-azulado #f0f9ff + Celeste hielo #bae6fd)
+        const innerShockMat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            side: THREE.DoubleSide,
+            uniforms: {
+                uTime: { value: 0 },
+                uTurbulence: { value: 0.055 },
+                uOpacity: { value: 0.0 },
+                uOuterColor: { value: new THREE.Color('#f0f9ff') },
+                uInnerColor: { value: new THREE.Color('#bae6fd') }
+            },
+            vertexShader: shockVertexShader,
+            fragmentShader: shockFragmentShader
+        });
+        const innerShockShell = new THREE.Mesh(shockGeo, innerShockMat);
+        innerShockShell.visible = false;
+        scene.add(innerShockShell);
+
+        // --- C. 320 Rayos Volumétricos Radiales (God-Rays en 3D) ---
+        const RAY_COUNT = 320;
+        const rayMat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            side: THREE.DoubleSide,
+            uniforms: {
+                uTime: { value: 0 },
+                uOpacity: { value: 0.0 }
+            },
+            vertexShader: `
+                attribute float aSeed;
+                attribute vec3 aColorTint;
+                varying float vUvY;
+                varying float vSeed;
+                varying vec3 vColorTint;
+
+                void main() {
+                    vUvY = uv.y;
+                    vSeed = aSeed;
+                    vColorTint = aColorTint;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+            `,
+            fragmentShader: `
+                uniform float uTime;
+                uniform float uOpacity;
+                varying float vUvY;
+                varying float vSeed;
+                varying vec3 vColorTint;
+
+                void main() {
+                    float radialFade = pow(1.0 - vUvY, 1.45) * smoothstep(0.0, 0.06, vUvY);
+                    float shimmer = 0.74 + 0.26 * sin(uTime * 3.6 + vSeed * 42.0);
+                    vec3 coreWhite = vec3(0.94, 0.98, 1.0);
+                    vec3 col = mix(coreWhite, vColorTint, smoothstep(0.05, 0.65, vUvY));
+                    float alpha = radialFade * shimmer * uOpacity * (0.14 + 0.22 * fract(vSeed * 13.7));
+                    gl_FragColor = vec4(col * 1.32, clamp(alpha, 0.0, 1.0));
+                }
+            `
+        });
+
+        const rayPositions = [];
+        const rayUvs = [];
+        const raySeeds = [];
+        const rayColors = [];
+        const rayIndices = [];
+
+        const rayPalette = [
+            colBulgeWhiteBlue,
+            colIceSky,
+            colSoftCyan,
+            colSapphire
+        ];
+
+        const upVec = new THREE.Vector3(0, 1, 0);
+        const dirVec = new THREE.Vector3();
+        const quat = new THREE.Quaternion();
+        const vCorner = new THREE.Vector3();
+
+        for (let i = 0; i < RAY_COUNT; i++) {
+            const phi = Math.acos(1 - 2 * (i + 0.5) / RAY_COUNT) + (Math.random() - 0.5) * 0.16;
+            const theta = Math.PI * (1 + Math.sqrt(5)) * i + (Math.random() - 0.5) * 0.22;
+
+            dirVec.set(
+                Math.sin(phi) * Math.cos(theta),
+                Math.cos(phi),
+                Math.sin(phi) * Math.sin(theta)
+            ).normalize();
+
+            quat.setFromUnitVectors(upVec, dirVec);
+
+            const baseWidth = 0.07 + Math.random() * 0.12;
+            const tipWidth = 1.4 + Math.random() * 2.8;
+            const length = 24.0 + Math.random() * 40.0;
+            const seed = Math.random();
+            const tint = rayPalette[Math.floor(Math.random() * rayPalette.length)];
+
+            for (let plane = 0; plane < 2; plane++) {
+                const rotAngle = plane * (Math.PI * 0.5) + seed * Math.PI;
+                const cosA = Math.cos(rotAngle);
+                const sinA = Math.sin(rotAngle);
+                const baseIdx = rayPositions.length / 3;
+
+                const corners = [
+                    { x: -baseWidth * 0.5, y: 0.2,    u: 0, v: 0 },
+                    { x:  baseWidth * 0.5, y: 0.2,    u: 1, v: 0 },
+                    { x:  tipWidth * 0.5,  y: length, u: 1, v: 1 },
+                    { x: -tipWidth * 0.5,  y: length, u: 0, v: 1 }
+                ];
+
+                corners.forEach(c => {
+                    vCorner.set(c.x * cosA, c.y, c.x * sinA).applyQuaternion(quat);
+                    rayPositions.push(vCorner.x, vCorner.y, vCorner.z);
+                    rayUvs.push(c.u, c.v);
+                    raySeeds.push(seed);
+                    rayColors.push(tint.r, tint.g, tint.b);
+                });
+
+                rayIndices.push(
+                    baseIdx, baseIdx + 1, baseIdx + 2,
+                    baseIdx, baseIdx + 2, baseIdx + 3
+                );
+            }
+        }
+
+        const combinedRayGeo = new THREE.BufferGeometry();
+        combinedRayGeo.setAttribute('position', new THREE.Float32BufferAttribute(rayPositions, 3));
+        combinedRayGeo.setAttribute('uv', new THREE.Float32BufferAttribute(rayUvs, 2));
+        combinedRayGeo.setAttribute('aSeed', new THREE.Float32BufferAttribute(raySeeds, 1));
+        combinedRayGeo.setAttribute('aColorTint', new THREE.Float32BufferAttribute(rayColors, 3));
+        combinedRayGeo.setIndex(rayIndices);
+
+        const volumetricGodRays = new THREE.Mesh(combinedRayGeo, rayMat);
+        volumetricGodRays.visible = false;
+        scene.add(volumetricGodRays);
+
+        // --- D. 22,000 Partículas de Eyección Balística ---
+        const EJECTA_COUNT = window.innerWidth <= 760 ? 6000 : 22000;
+        const ejectaGeo = new THREE.BufferGeometry();
+        const ejectaPos = new Float32Array(EJECTA_COUNT * 3);
+        const ejectaCol = new Float32Array(EJECTA_COUNT * 3);
+        const ejectaDir = new Float32Array(EJECTA_COUNT * 3);
+        const ejectaSpeed = new Float32Array(EJECTA_COUNT);
+
+        for (let i = 0; i < EJECTA_COUNT; i++) {
+            const idx = i * 3;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+
+            ejectaDir[idx]     = Math.sin(phi) * Math.cos(theta);
+            ejectaDir[idx + 1] = Math.cos(phi);
+            ejectaDir[idx + 2] = Math.sin(phi) * Math.sin(theta);
+
+            const roll = Math.random();
+            const c = new THREE.Color();
+            if (roll < 0.36) {
+                ejectaSpeed[i] = 46.0 + (Math.random() - 0.5) * 7.0;
+                c.lerpColors(colIceSky, colSoftCyan, Math.random());
+            } else if (roll < 0.76) {
+                ejectaSpeed[i] = 22.0 + Math.random() * 24.0;
+                c.lerpColors(colSoftCyan, colSapphire, Math.random());
+            } else {
+                ejectaSpeed[i] = 14.0 + Math.random() * 44.0;
+                c.copy(colBulgeWhiteBlue);
+            }
+
+            ejectaCol[idx]     = c.r;
+            ejectaCol[idx + 1] = c.g;
+            ejectaCol[idx + 2] = c.b;
+        }
+
+        ejectaGeo.setAttribute('position', new THREE.BufferAttribute(ejectaPos, 3));
+        ejectaGeo.setAttribute('color', new THREE.BufferAttribute(ejectaCol, 3));
+
+        const ejectaMat = new THREE.PointsMaterial({
+            size: 0.42,
+            map: starTex,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.0,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        const ejectaPoints = new THREE.Points(ejectaGeo, ejectaMat);
+        ejectaPoints.visible = false;
+        scene.add(ejectaPoints);
+
+        // =========================================================================
+        // 6. UNIVERSO PROFUNDO LLENO DE ESTRELLAS, MICRO-POLVO Y GALAXIAS DISTANTES
+        // =========================================================================
+
+        // --- A. 24,000 Estrellas Titilantes en Múltiples Profundidades ---
+        const DEEP_STAR_COUNT = window.innerWidth <= 760 ? 7000 : 24000;
+        const deepStarGeo = new THREE.BufferGeometry();
+        const deepStarPos = new Float32Array(DEEP_STAR_COUNT * 3);
+        const deepStarCol = new Float32Array(DEEP_STAR_COUNT * 3);
+        const deepStarBaseCol = new Float32Array(DEEP_STAR_COUNT * 3);
+        const deepStarDist = new Float32Array(DEEP_STAR_COUNT);
+
+        const deepPalette = [
+            colBulgeWhiteBlue,
+            colIceSky,
+            colSoftCyan,
+            colSapphire,
+            new THREE.Color('#93c5fd')
+        ];
+
+        for (let i = 0; i < DEEP_STAR_COUNT; i++) {
+            const idx = i * 3;
+            const dist = 75 + Math.pow(Math.random(), 0.85) * 900;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+
+            deepStarPos[idx]     = dist * Math.sin(phi) * Math.cos(theta);
+            deepStarPos[idx + 1] = dist * Math.cos(phi);
+            deepStarPos[idx + 2] = dist * Math.sin(phi) * Math.sin(theta);
+            deepStarDist[i] = dist;
+
+            const tint = deepPalette[Math.floor(Math.random() * deepPalette.length)];
+            const bright = 0.28 + Math.pow(Math.random(), 1.3) * 0.72;
+            deepStarBaseCol[idx]     = tint.r * bright;
+            deepStarBaseCol[idx + 1] = tint.g * bright;
+            deepStarBaseCol[idx + 2] = tint.b * bright;
+
+            deepStarCol[idx]     = deepStarBaseCol[idx];
+            deepStarCol[idx + 1] = deepStarBaseCol[idx + 1];
+            deepStarCol[idx + 2] = deepStarBaseCol[idx + 2];
+        }
+
+        deepStarGeo.setAttribute('position', new THREE.BufferAttribute(deepStarPos, 3));
+        deepStarGeo.setAttribute('color', new THREE.BufferAttribute(deepStarCol, 3));
+
+        const deepStarMat = new THREE.PointsMaterial({
+            size: 0.92,
+            map: starTex,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.88,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        const deepStars = new THREE.Points(deepStarGeo, deepStarMat);
+        scene.add(deepStars);
+
+        // --- B. 4,500 Partículas de Micro-Polvo Estelar Ambiental en Movimiento ---
+        const MICRO_DUST_COUNT = window.innerWidth <= 760 ? 1500 : 4500;
+        const microGeo = new THREE.BufferGeometry();
+        const microPos = new Float32Array(MICRO_DUST_COUNT * 3);
+        const microBasePos = new Float32Array(MICRO_DUST_COUNT * 3);
+        const microCol = new Float32Array(MICRO_DUST_COUNT * 3);
+
+        for (let i = 0; i < MICRO_DUST_COUNT; i++) {
+            const idx = i * 3;
+            const dist = 25 + Math.random() * 260;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+
+            const x = dist * Math.sin(phi) * Math.cos(theta);
+            const y = dist * Math.cos(phi);
+            const z = dist * Math.sin(phi) * Math.sin(theta);
+
+            microPos[idx] = microBasePos[idx] = x;
+            microPos[idx + 1] = microBasePos[idx + 1] = y;
+            microPos[idx + 2] = microBasePos[idx + 2] = z;
+
+            const mc = new THREE.Color().lerpColors(colMidnight, colSapphire, Math.random() * 0.75);
+            mc.multiplyScalar(0.55);
+            microCol[idx]     = mc.r;
+            microCol[idx + 1] = mc.g;
+            microCol[idx + 2] = mc.b;
+        }
+
+        microGeo.setAttribute('position', new THREE.BufferAttribute(microPos, 3));
+        microGeo.setAttribute('color', new THREE.BufferAttribute(microCol, 3));
+
+        const microMat = new THREE.PointsMaterial({
+            size: 0.45,
+            map: starTex,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.52,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        const microDustField = new THREE.Points(microGeo, microMat);
+        scene.add(microDustField);
+
+        // --- C. Nebulosas Tenues del Horizonte Cósmico ---
+        const BG_NEBULA_COUNT = 450;
+        const bgNebGeo = new THREE.BufferGeometry();
+        const bgNebPos = new Float32Array(BG_NEBULA_COUNT * 3);
+        const bgNebCol = new Float32Array(BG_NEBULA_COUNT * 3);
+
+        for (let i = 0; i < BG_NEBULA_COUNT; i++) {
+            const idx = i * 3;
+            const dist = 160 + Math.random() * 520;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+
+            bgNebPos[idx]     = dist * Math.sin(phi) * Math.cos(theta);
+            bgNebPos[idx + 1] = dist * Math.cos(phi);
+            bgNebPos[idx + 2] = dist * Math.sin(phi) * Math.sin(theta);
+
+            const c = new THREE.Color().lerpColors(colMidnight, colSapphire, Math.random() * 0.65);
+            c.multiplyScalar(0.11);
+            bgNebCol[idx]     = c.r;
+            bgNebCol[idx + 1] = c.g;
+            bgNebCol[idx + 2] = c.b;
+        }
+
+        bgNebGeo.setAttribute('position', new THREE.BufferAttribute(bgNebPos, 3));
+        bgNebGeo.setAttribute('color', new THREE.BufferAttribute(bgNebCol, 3));
+
+        const bgNebMat = new THREE.PointsMaterial({
+            size: 22,
+            map: nebulaTex,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.19,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        const bgNebula = new THREE.Points(bgNebGeo, bgNebMat);
+        scene.add(bgNebula);
+
+        // --- D. 38 Galaxias Espirales y Elípticas Distantes ---
+        const distantGalaxies = [];
+        const distantGeo = new THREE.BufferGeometry();
+        const dVerts = [];
+        const dCols = [];
+        for (let p = 0; p < 160; p++) {
+            const r = Math.pow(Math.random(), 1.3) * 1.0;
+            const arm = (p % 2) * Math.PI;
+            const a = arm + r * 3.8 + (Math.random() - 0.5) * 0.45;
+            dVerts.push(Math.cos(a) * r, (Math.random() - 0.5) * 0.14, Math.sin(a) * r);
+
+            const gc = new THREE.Color().lerpColors(colIceSky, colCobalt, r);
+            dCols.push(gc.r, gc.g, gc.b);
+        }
+        distantGeo.setAttribute('position', new THREE.Float32BufferAttribute(dVerts, 3));
+        distantGeo.setAttribute('color', new THREE.Float32BufferAttribute(dCols, 3));
+
+        const distantMat = new THREE.PointsMaterial({
+            size: 0.42,
+            map: starTex,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.65,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+
+        for (let g = 0; g < 38; g++) {
+            const dist = 210 + Math.random() * 540;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+
+            const dg = new THREE.Points(distantGeo, distantMat);
+            dg.position.set(
+                dist * Math.sin(phi) * Math.cos(theta),
+                dist * Math.cos(phi),
+                dist * Math.sin(phi) * Math.sin(theta)
+            );
+            const scale = 2.2 + Math.random() * 4.6;
+            dg.scale.set(scale, scale, scale);
+            dg.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+            dg.userData.spinSpeed = (Math.random() * 0.15 + 0.05) * (Math.random() < 0.5 ? 1 : -1);
+            scene.add(dg);
+            distantGalaxies.push(dg);
+        }
+
+        // --- E. Estrellas de Primer Plano con Destellos de Difracción de 4 Puntas ---
+        const flarePositions = [
+            { x: -18, y: 20, z: -24, size: 6.8 },
+            { x: -3,  y: 25, z: -28, size: 4.8 },
+            { x: 32,  y: 16, z: -15, size: 6.2 },
+            { x: 38,  y: -14, z: 14, size: 5.2 },
+            { x: -32, y: -16, z: 16, size: 4.6 },
+            { x: 14,  y: -22, z: -22, size: 5.0 },
+            { x: -24, y: 8,  z: 26, size: 4.4 }
+        ];
+
+        const flareSprites = [];
+        flarePositions.forEach((fp, idx) => {
+            const mat = new THREE.SpriteMaterial({
+                map: flareTex,
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.92,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            const sprite = new THREE.Sprite(mat);
+            sprite.position.set(fp.x, fp.y, fp.z);
+            sprite.scale.set(fp.size, fp.size, 1);
+            sprite.userData = { baseSize: fp.size, phase: idx * 1.15 };
+            scene.add(sprite);
+            flareSprites.push(sprite);
+        });
+
+        // =========================================================================
+        // 7. MOTOR DE SIMULACIÓN DE 4 FASES (0.0 -> 1.0)
+        // =========================================================================
+        const CYCLE_DURATION = 28.0; // Segundos para completar Fases 1 -> 4
+        let progress = 0.0;
+        let isPlaying = false;
+        let timeScale = 1.0;
+        let isScrubbing = false;
+        let keplerAngleAccum = 0.0;
+
+        // Referencias DOM
+        const phaseDot = document.getElementById('phaseDot');
+        const phaseBadgeText = document.getElementById('phaseBadgeText');
+        const progressBadge = document.getElementById('progressBadge');
+        const timelineSlider = document.getElementById('timelineSlider');
+        const timelinePhaseDesc = document.getElementById('timelinePhaseDesc');
+        const timeLabel = document.getElementById('timeLabel');
+        const phasePills = document.querySelectorAll('.phase-pill');
+
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const replayBtn = document.getElementById('replayBtn');
+        const collapseBtn = document.getElementById('collapseBtn');
+        const controlsHud = document.getElementById('controlsHud');
+        const chevronIcon = document.getElementById('chevronIcon');
+
+        const btnHorizontal = document.getElementById('btnHorizontal');
+        const btnVertical = document.getElementById('btnVertical');
+        const orientAngleLabel = document.getElementById('orientAngleLabel');
+
+        const heightSlider = document.getElementById('heightSlider');
+        const zoomSlider = document.getElementById('zoomSlider');
+        const speedSlider = document.getElementById('speedSlider');
+        const heightVal = document.getElementById('heightVal');
+        const zoomVal = document.getElementById('zoomVal');
+        const speedVal = document.getElementById('speedVal');
+
+        function updateCosmicSequence(p, elapsed, keplerOffset) {
+            p = clamp(p, 0, 1);
+
+            if (!isScrubbing) {
+                timelineSlider.value = Math.round(p * 1000);
+            }
+            progressBadge.textContent = `${(p * 100).toFixed(1)}%`;
+            timeLabel.textContent = `${(p * CYCLE_DURATION).toFixed(1)}s / ${CYCLE_DURATION.toFixed(1)}s`;
+
+            // Etiquetas de fase
+            let activeIdx = 0;
+            if (p < 0.22) {
+                activeIdx = 0;
+                phaseBadgeText.textContent = 'Fase 1 · Nube Primordial';
+                timelinePhaseDesc.textContent = '1. Nube Primordial en movimiento';
+                phaseDot.className = 'w-2 h-2 rounded-full bg-sky-500 shadow-[0_0_8px_#0ea5e9]';
+            } else if (p < 0.46) {
+                activeIdx = 1;
+                phaseBadgeText.textContent = 'Fase 2 · Contracción Gravitacional';
+                timelinePhaseDesc.textContent = '2. Contracción Gravitacional en espiral';
+                phaseDot.className = 'w-2 h-2 rounded-full bg-sky-300 shadow-[0_0_8px_#7dd3fc]';
+            } else if (p < 0.68) {
+                activeIdx = 2;
+                phaseBadgeText.textContent = 'Fase 3 · Detonación de Supernova';
+                timelinePhaseDesc.textContent = '3. Detonación y Onda de Choque';
+                phaseDot.className = 'w-2 h-2 rounded-full bg-white shadow-[0_0_10px_#ffffff]';
+            } else {
+                activeIdx = 3;
+                phaseBadgeText.textContent = 'Fase 4 · Galaxia Espiral Formada';
+                timelinePhaseDesc.textContent = '4. Galaxia Espiral de 4 brazos (-12°)';
+                phaseDot.className = 'w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]';
+            }
+
+            phasePills.forEach((pill, i) => pill.classList.toggle('active', i === activeIdx));
+
+            // ---------------------------------------------------------------------
+            // A. PARÁMETROS DE TRANSICIÓN ENTRE FASES
+            // ---------------------------------------------------------------------
+            // Contracción: 0.20 -> 0.46 (comprime nube hacia el núcleo singular)
+            const collapseT = smoothstep(0.20, 0.46, p);
+            const collapseCurve = Math.pow(collapseT, 1.55);
+
+            // Formación galáctica: 0.48 -> 0.78 (expansión y organización en espiral)
+            const formT = smoothstep(0.48, 0.78, p);
+            const formCurve = 1.0 - Math.pow(1.0 - formT, 2.3);
+
+            // Remolino espiral durante la contracción
+            const swirlTwist = collapseCurve * 3.8;
+
+            // ---------------------------------------------------------------------
+            // B. ACTUALIZAR 48,000 ESTRELLAS (NUBE -> CONTRACCIÓN -> GALAXIA)
+            // ---------------------------------------------------------------------
+            const sPos = starGeo.attributes.position.array;
+            for (let i = 0; i < STAR_COUNT; i++) {
+                const idx = i * 3;
+
+                // Posición en nube con deriva suave y remolino gravitacional
+                const driftX = starCloudPos[idx] + Math.sin(elapsed * 0.45 + starCollapseSeed[i] * 10) * starCloudDrift[idx];
+                const driftY = starCloudPos[idx + 1] + Math.cos(elapsed * 0.38 + starCollapseSeed[i] * 8) * starCloudDrift[idx + 1];
+                const driftZ = starCloudPos[idx + 2] + Math.sin(elapsed * 0.42 + starCollapseSeed[i] * 12) * starCloudDrift[idx + 2];
+
+                const shrink = lerp(1.0, 0.035, collapseCurve);
+                const cAng = swirlTwist * (0.4 + 0.6 * starCollapseSeed[i]);
+                const cosC = Math.cos(cAng);
+                const sinC = Math.sin(cAng);
+
+                const cx = (driftX * cosC - driftZ * sinC) * shrink;
+                const cy = driftY * shrink;
+                const cz = (driftX * sinC + driftZ * cosC) * shrink;
+
+                if (p < 0.48) {
+                    sPos[idx]     = cx;
+                    sPos[idx + 1] = cy;
+                    sPos[idx + 2] = cz;
+                } else {
+                    // Posición orbital de Kepler en la galaxia formada
+                    const r = starOrbitR[i];
+                    const a = starOrbitA[i] - starSpeed[i] * keplerOffset;
+                    const gx = Math.cos(a) * r;
+                    const gy = starOrbitY[i];
+                    const gz = Math.sin(a) * r;
+
+                    sPos[idx]     = lerp(cx, gx, formCurve);
+                    sPos[idx + 1] = lerp(cy, gy, formCurve);
+                    sPos[idx + 2] = lerp(cz, gz, formCurve);
+                }
+            }
+            starGeo.attributes.position.needsUpdate = true;
+
+            // ---------------------------------------------------------------------
+            // C. ACTUALIZAR 2,800 NUBES DE GAS Y 1,350 CARRILES DE POLVO SUAVES
+            // ---------------------------------------------------------------------
+            const nPos = nebGeo.attributes.position.array;
+            for (let i = 0; i < NEBULA_COUNT; i++) {
+                const idx = i * 3;
+                const shrink = lerp(1.0, 0.04, collapseCurve);
+                const cosC = Math.cos(swirlTwist * 0.7);
+                const sinC = Math.sin(swirlTwist * 0.7);
+
+                const cx = (nebCloudPos[idx] * cosC - nebCloudPos[idx + 2] * sinC) * shrink;
+                const cy = nebCloudPos[idx + 1] * shrink;
+                const cz = (nebCloudPos[idx] * sinC + nebCloudPos[idx + 2] * cosC) * shrink;
+
+                if (p < 0.48) {
+                    nPos[idx]     = cx;
+                    nPos[idx + 1] = cy;
+                    nPos[idx + 2] = cz;
+                } else {
+                    const r = nebOrbitR[i];
+                    const a = nebOrbitA[i] - nebSpeed[i] * keplerOffset;
+                    nPos[idx]     = lerp(cx, Math.cos(a) * r, formCurve);
+                    nPos[idx + 1] = lerp(cy, nebOrbitY[i], formCurve);
+                    nPos[idx + 2] = lerp(cz, Math.sin(a) * r, formCurve);
+                }
+            }
+            nebGeo.attributes.position.needsUpdate = true;
+
+            const dPos = dustGeo.attributes.position.array;
+            for (let i = 0; i < DUST_COUNT; i++) {
+                const idx = i * 3;
+                const shrink = lerp(1.0, 0.04, collapseCurve);
+                const cosC = Math.cos(swirlTwist * 0.65);
+                const sinC = Math.sin(swirlTwist * 0.65);
+
+                const cx = (dustCloudPos[idx] * cosC - dustCloudPos[idx + 2] * sinC) * shrink;
+                const cy = dustCloudPos[idx + 1] * shrink;
+                const cz = (dustCloudPos[idx] * sinC + dustCloudPos[idx + 2] * cosC) * shrink;
+
+                if (p < 0.48) {
+                    dPos[idx]     = cx;
+                    dPos[idx + 1] = cy;
+                    dPos[idx + 2] = cz;
+                } else {
+                    const r = dustOrbitR[i];
+                    const a = dustOrbitA[i] - dustSpeed[i] * keplerOffset;
+                    dPos[idx]     = lerp(cx, Math.cos(a) * r, formCurve);
+                    dPos[idx + 1] = lerp(cy, dustOrbitY[i], formCurve);
+                    dPos[idx + 2] = lerp(cz, Math.sin(a) * r, formCurve);
+                }
+            }
+            dustGeo.attributes.position.needsUpdate = true;
+            dustMat.opacity = lerp(0.10, 0.23, formCurve);
+
+            // ---------------------------------------------------------------------
+            // D. BULBO CENTRAL VOLUMÉTRICO (CRECE CON LA CONTRACCIÓN Y SE ESTABILIZA)
+            // ---------------------------------------------------------------------
+            const coreBuild = smoothstep(0.28, 0.47, p);
+            const coreSettle = smoothstep(0.55, 0.78, p);
+            const coreVis = Math.max(coreBuild * (1.0 - smoothstep(0.47, 0.56, p) * 0.4), coreSettle);
+
+            coreCenterMat.opacity = coreVis * 0.94;
+            coreMidMat.opacity    = coreVis * 0.36;
+            coreOuterMat.opacity  = coreVis * 0.22;
+
+            // ---------------------------------------------------------------------
+            // E. DETONACIÓN DE SUPERNOVA (0.45 -> 0.74): FLASH, DOBLE ONDA FBM, RAYOS Y EYECCIÓN
+            // ---------------------------------------------------------------------
+            // 1. Destello anamórfico singular
+            const flareRise = smoothstep(0.43, 0.475, p);
+            const flareFall = 1.0 - smoothstep(0.50, 0.74, p);
+            const flareAlpha = flareRise * flareFall;
+
+            if (flareAlpha > 0.005) {
+                supernovaFlare.visible = true;
+                const peak = Math.exp(-Math.pow((p - 0.475) / 0.025, 2.0));
+                const fSize = 16.0 + peak * 62.0 + flareAlpha * 24.0;
+                supernovaFlare.scale.set(fSize * 1.4, fSize, 1);
+                supernovaFlareMat.opacity = clamp(flareAlpha * 0.95 + peak * 0.35, 0.0, 1.0);
+            } else {
+                supernovaFlare.visible = false;
+            }
+
+            // 2. Doble onda de choque esférica FBM
+            if (p >= 0.465 && p <= 0.74) {
+                const shockT = clamp((p - 0.465) / 0.275, 0.0, 1.0);
+                const shockFade = smoothstep(0.465, 0.49, p) * (1.0 - smoothstep(0.62, 0.74, p));
+
+                outerShockShell.visible = true;
+                outerShockShell.scale.setScalar(1.2 + Math.pow(shockT, 0.76) * 66.0);
+                outerShockShell.rotation.y = elapsed * 0.08;
+                outerShockMat.uniforms.uTime.value = elapsed;
+                outerShockMat.uniforms.uOpacity.value = shockFade;
+
+                innerShockShell.visible = true;
+                innerShockShell.scale.setScalar(0.8 + Math.pow(shockT, 0.82) * 44.0);
+                innerShockShell.rotation.y = -elapsed * 0.1;
+                innerShockMat.uniforms.uTime.value = elapsed;
+                innerShockMat.uniforms.uOpacity.value = shockFade * 0.92;
+            } else {
+                outerShockShell.visible = false;
+                innerShockShell.visible = false;
+            }
+
+            // 3. 320 Rayos volumétricos radiales
+            if (p >= 0.465 && p <= 0.74) {
+                const rayT = clamp((p - 0.465) / 0.275, 0.0, 1.0);
+                const rayFade = smoothstep(0.465, 0.495, p) * (1.0 - smoothstep(0.63, 0.74, p));
+
+                volumetricGodRays.visible = true;
+                volumetricGodRays.scale.setScalar(0.18 + Math.pow(rayT, 0.65) * 1.45);
+                volumetricGodRays.rotation.y = elapsed * 0.05;
+                rayMat.uniforms.uTime.value = elapsed;
+                rayMat.uniforms.uOpacity.value = rayFade * 0.95;
+            } else {
+                volumetricGodRays.visible = false;
+            }
+
+            // 4. 22,000 Partículas de eyección balística
+            if (p >= 0.465 && p <= 0.80) {
+                const ejT = clamp((p - 0.465) / 0.335, 0.0, 1.0);
+                const ejFade = smoothstep(0.465, 0.49, p) * (1.0 - smoothstep(0.66, 0.80, p));
+
+                ejectaPoints.visible = true;
+                ejectaMat.opacity = ejFade * 0.92;
+
+                const ePos = ejectaGeo.attributes.position.array;
+                const expCurve = Math.pow(ejT, 0.75);
+                for (let i = 0; i < EJECTA_COUNT; i++) {
+                    const idx = i * 3;
+                    const r = 0.8 + ejectaSpeed[i] * expCurve * 1.45;
+                    ePos[idx]     = ejectaDir[idx] * r;
+                    ePos[idx + 1] = ejectaDir[idx + 1] * r;
+                    ePos[idx + 2] = ejectaDir[idx + 2] * r;
+                }
+                ejectaGeo.attributes.position.needsUpdate = true;
+            } else {
+                ejectaPoints.visible = false;
+            }
+
+            // ---------------------------------------------------------------------
+            // F. UNIVERSO PROFUNDO VIVO (CENTELLEO, MICRO-POLVO Y ONDA EN ESTRELLAS)
+            // ---------------------------------------------------------------------
+            const currentShockRad = (p >= 0.465 && p <= 0.74)
+                ? 1.2 + Math.pow(clamp((p - 0.465) / 0.275, 0, 1), 0.76) * 66.0
+                : 0.0;
+
+            const dsCol = deepStarGeo.attributes.color.array;
+            for (let i = 0; i < DEEP_STAR_COUNT; i += 2) {
+                const d = deepStarDist[i];
+                const waveHit = currentShockRad > 0
+                    ? Math.exp(-Math.pow((d - currentShockRad * 1.6) / 18.0, 2.0)) * 0.75
+                    : 0.0;
+                const twinkle = 0.85 + 0.15 * Math.sin(elapsed * 2.2 + i * 0.37);
+                const boost = twinkle + waveHit;
+
+                const idx = i * 3;
+                dsCol[idx]     = clamp(deepStarBaseCol[idx] * boost + waveHit * 0.15, 0, 1.4);
+                dsCol[idx + 1] = clamp(deepStarBaseCol[idx + 1] * boost + waveHit * 0.35, 0, 1.4);
+                dsCol[idx + 2] = clamp(deepStarBaseCol[idx + 2] * boost + waveHit * 0.55, 0, 1.4);
+            }
+            deepStarGeo.attributes.color.needsUpdate = true;
+
+            const mPos = microGeo.attributes.position.array;
+            for (let i = 0; i < MICRO_DUST_COUNT; i += 2) {
+                const idx = i * 3;
+                mPos[idx]     = microBasePos[idx] + Math.sin(elapsed * 0.35 + i) * 0.9;
+                mPos[idx + 1] = microBasePos[idx + 1] + Math.cos(elapsed * 0.28 + i * 0.7) * 0.9;
+            }
+            microGeo.attributes.position.needsUpdate = true;
+        }
+
+        // =========================================================================
+        // 8. CONTROLES INTERACTIVOS Y RESPONSIVOS
+        // =========================================================================
+        function setOrthogonalMode(vertical) {
+            isVerticalMode = vertical;
+            if (isVerticalMode) {
+                targetRotZ = THREE.MathUtils.degToRad(90);
+                targetRotX = 0;
+                btnVertical.classList.add('active');
+                btnHorizontal.classList.remove('active');
+                orientAngleLabel.textContent = '90°';
+            } else {
+                targetRotZ = THREE.MathUtils.degToRad(-12);
+                targetRotX = 0;
+                btnHorizontal.classList.add('active');
+                btnVertical.classList.remove('active');
+                orientAngleLabel.textContent = '-12°';
+            }
+        }
+
+        btnHorizontal.addEventListener('click', () => setOrthogonalMode(false));
+        btnVertical.addEventListener('click', () => setOrthogonalMode(true));
+
+        playPauseBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            playPauseBtn.textContent = isPlaying ? 'Pausar' : 'Reanudar';
+        });
+
+        replayBtn.addEventListener('click', () => {
+            progress = 0.0;
+            keplerAngleAccum = 0.0;
+            isPlaying = true;
+            playPauseBtn.textContent = 'Pausar';
+            setOrthogonalMode(false);
+            camera.position.set(0, 24, 62);
+            controls.target.set(0, 0, 0);
+            controls.update();
+            heightSlider.value = 24;
+            heightVal.textContent = '+24';
+            zoomSlider.value = 62;
+            zoomVal.textContent = '62';
+        });
+
+        collapseBtn.addEventListener('click', () => {
+            controlsHud.classList.toggle('collapsed');
+            chevronIcon.style.transform = controlsHud.classList.contains('collapsed')
+                ? 'rotate(180deg)'
+                : 'rotate(0deg)';
+        });
+
+        timelineSlider.addEventListener('input', (e) => {
+            isScrubbing = true;
+            progress = Number(e.target.value) / 1000;
+            updateCosmicSequence(progress, clock.getElapsedTime(), keplerAngleAccum);
+        });
+
+        timelineSlider.addEventListener('change', () => {
+            isScrubbing = false;
+        });
+
+        phasePills.forEach(pill => {
+            pill.addEventListener('click', () => {
+                progress = parseFloat(pill.dataset.target);
+                updateCosmicSequence(progress, clock.getElapsedTime(), keplerAngleAccum);
+            });
+        });
+
+        heightSlider.addEventListener('input', (e) => {
+            const h = Number(e.target.value);
+            heightVal.textContent = h > 0 ? `+${h}` : `${h}`;
+            camera.position.y = h;
+            controls.update();
+        });
+
+        zoomSlider.addEventListener('input', (e) => {
+            const dist = Number(e.target.value);
+            zoomVal.textContent = `${dist}`;
+            const dir = camera.position.clone().sub(controls.target).normalize();
+            if (dir.lengthSq() < 0.001) dir.set(0, 0.4, 1).normalize();
+            camera.position.copy(controls.target).addScaledVector(dir, dist);
+            controls.update();
+        });
+
+        speedSlider.addEventListener('input', (e) => {
+            timeScale = Number(e.target.value) / 100;
+            speedVal.textContent = `${timeScale.toFixed(1)}x`;
+        });
+
+        controls.addEventListener('change', () => {
+            const dist = Math.round(camera.position.distanceTo(controls.target));
+            const clampedDist = Math.max(16, Math.min(155, dist));
+            zoomSlider.value = clampedDist;
+            zoomVal.textContent = `${clampedDist}`;
+
+            const clampedY = Math.max(-75, Math.min(75, Math.round(camera.position.y)));
+            heightSlider.value = clampedY;
+            heightVal.textContent = clampedY > 0 ? `+${clampedY}` : `${clampedY}`;
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // =========================================================================
+        // 9. BUCLE PRINCIPAL DE ANIMACIÓN Y SACUDIDA SUTIL DE DETONACIÓN
+        // =========================================================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            // Transición suave de orientación ortogonal (-12° horizontal o 90° vertical)
+            galaxyGroup.rotation.z += (targetRotZ - galaxyGroup.rotation.z) * 0.1;
+            galaxyGroup.rotation.x += (targetRotX - galaxyGroup.rotation.x) * 0.1;
+
+            if (isPlaying && !isScrubbing) {
+                const step = dt * timeScale;
+                if (progress < 1.0) {
+                    progress = Math.min(1.0, progress + step / CYCLE_DURATION);
+                }
+                // Rotación diferencial continua de Kepler una vez formada la galaxia
+                if (progress >= 0.48) {
+                    keplerAngleAccum += step;
+                }
+
+                bgNebula.rotation.y += 0.004 * step;
+                for (let g = 0; g < distantGalaxies.length; g++) {
+                    distantGalaxies[g].rotation.y += distantGalaxies[g].userData.spinSpeed * step;
+                }
+            }
+
+            updateCosmicSequence(progress, elapsed, keplerAngleAccum);
+
+            // Pulso sutil en estrellas de primer plano con difracción de 4 puntas
+            for (let i = 0; i < flareSprites.length; i++) {
+                const sp = flareSprites[i];
+                const pulse = 1 + Math.sin(elapsed * 2.0 + sp.userData.phase) * 0.07;
+                const s = sp.userData.baseSize * pulse;
+                sp.scale.set(s, s, 1);
+            }
+
+            // Sacudida cinematográfica leve durante el pico de la explosión (0.465 - 0.54)
+            if (isPlaying && progress >= 0.465 && progress <= 0.54) {
+                const shake = Math.sin(((progress - 0.465) / 0.075) * Math.PI) * 0.18;
+                camera.position.x += (Math.random() - 0.5) * shake;
+                camera.position.y += (Math.random() - 0.5) * shake;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            updateCosmicSequence(0.0, 0.0, 0.0);
+            animate();
+        };
+    </script>
+    <section id="waiting" hidden>
+        <p id="welcome"></p>
+        <div id="countdown" role="timer"></div>
+    </section>
+    <div id="targets"></div>
+    <div id="overlay" hidden role="dialog" aria-modal="true" tabindex="-1">
+        <canvas id="dust" aria-hidden="true"></canvas>
+        <div id="media"></div>
+        <div id="carta" hidden><!-- ESCRIBE TU CARTA AQUÍ -->
+Amor, gracias por compartir este universo conmigo.
+Que 2027 nos encuentre juntos, creando más recuerdos.
+Te amo.</div>
+    </div>
+    <script src="gemini-bridge.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
+
+
+
+
