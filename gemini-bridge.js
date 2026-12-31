@@ -2,6 +2,48 @@
   'use strict';
   const cfg=window.GALAXIA,targets=document.getElementById('targets');
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  // Cielo azul profundo con resplandor ambiental en la dirección del disco.
+  const skyMaterial=new THREE.ShaderMaterial({
+    uniforms:{uAspect:{value:1}},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}',
+    fragmentShader:[
+      'varying vec2 vUv;uniform float uAspect;',
+      'void main(){vec2 p=(vUv-.5)*2.;p.x*=uAspect;',
+      'vec2 q=vec2(.79*p.x-.61*p.y,.61*p.x+.79*p.y);',
+      'float haze=exp(-dot(q*vec2(.83,1.8),q*vec2(.83,1.8))*2.2);',
+      'float blue=exp(-dot(p,p)*1.8);',
+      'vec3 c=mix(vec3(.004,.012,.033),vec3(.009,.035,.090),blue);',
+      'c+=vec3(.005,.035,.085)*haze;gl_FragColor=vec4(c,1.);}'
+    ].join(' '),depthWrite:false,depthTest:false
+  });
+  const skyBackdrop=new THREE.Mesh(new THREE.PlaneGeometry(2,2),skyMaterial);
+  skyBackdrop.frustumCulled=false;skyBackdrop.renderOrder=-1000;scene.add(skyBackdrop);
+  // Resplandor continuo del gas en el plano del disco, con brazos logarítmicos.
+  const diskGlowMaterial=new THREE.ShaderMaterial({
+    uniforms:{uOrbit:{value:0},uAlpha:{value:0}},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:[
+      'varying vec2 vUv;uniform float uOrbit,uAlpha;',
+      'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+      'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);',
+      'return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}',
+      'float fb(vec2 p){return .56*n(p)+.29*n(p*2.07)+.15*n(p*4.13);}',
+      'void main(){vec2 p=vec2(vUv.x-.5,.5-vUv.y)*2.;float r=length(p);if(r>1.)discard;',
+      'float rr=r*44.,a=atan(p.y,p.x+.00001)-log(1.+rr*.42)*2.65*2.08',
+      '+.22*uOrbit/pow(rr+2.4,.62);',
+      'float grain=fb(p*17.);float arm=pow(.5+.5*cos(4.*a+grain*.9),2.);',
+      'float edge=1.-smoothstep(.70,1.,r);float core=exp(-r*r*43.);',
+      'float inner=exp(-r*r*12.);float halo=exp(-r*r*3.8);',
+      'float density=(core*.66+inner*.32+halo*.10+arm*(.09+.22*grain))*edge;',
+      'vec3 c=mix(vec3(.025,.21,1.),vec3(.07,.72,1.),clamp(inner+arm*.42,0.,1.));',
+      'c=mix(c,vec3(.79,.97,1.),core);gl_FragColor=vec4(c,density*uAlpha);}'
+    ].join(' '),transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending
+  });
+  const diskGlow=new THREE.Mesh(new THREE.PlaneGeometry(88,88),diskGlowMaterial);
+  diskGlow.rotation.x=-Math.PI/2;diskGlow.position.y=-.15;galaxyGroup.add(diskGlow);
+  for(const material of [coreCenterMat,coreMidMat,coreOuterMat]){
+    material.rotation=THREE.MathUtils.degToRad(-38);
+  }
   const hud=document.getElementById('controlsHud'),collapse=document.getElementById('collapseBtn');
   hud.classList.add('collapsed');
   function menuState(){
@@ -345,6 +387,7 @@
   let opened=false,focus=-1;
   function fit(){
     const aspect=innerWidth/Math.max(1,innerHeight);
+    skyMaterial.uniforms.uAspect.value=aspect;
     camera.fov=2*Math.atan(Math.tan(THREE.MathUtils.degToRad(48/2))/Math.min(1,aspect))*180/Math.PI;
     camera.updateProjectionMatrix();
     const ratio=Math.min(devicePixelRatio||1,innerWidth<=760?1.25:2);
@@ -373,6 +416,9 @@
     twinkleGeo.attributes.color.needsUpdate=true;
     updateDiskDetail();
     updateCrisp();
+    diskGlowMaterial.uniforms.uOrbit.value=keplerAngleAccum;
+    diskGlowMaterial.uniforms.uAlpha.value=smoothstep(.48,.80,progress);
+    diskGlow.visible=progress>.48;
     camera.updateMatrixWorld();galaxyGroup.updateMatrixWorld(true);
     for(let i=0;i<memories.length;i++){
       const m=memories[i],r=starOrbitR[m.orbit];

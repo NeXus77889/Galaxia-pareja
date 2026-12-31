@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Formación Galáctica 3D — Nube, Explosión y Galaxia (-12°)</title>
+    <title>Formación Galáctica 3D — Nube, Explosión y Galaxia (-38°)</title>
     
     <script src="vendor/three.min.js"></script>
     <script src="vendor/orbit-controls.js"></script>
@@ -19,7 +19,7 @@
 
         html, body {
             font-family: 'Inter', sans-serif;
-            background-color: #000000;
+            background-color: #030b1b;
             color: #e2e8f0;
             overflow: hidden;
             width: 100%;
@@ -113,7 +113,7 @@
     <!-- Indicador superior izquierdo minimalista de fase y orientación -->
     <div class="fixed top-3 left-3 sm:top-4 sm:left-4 z-40 pointer-events-none flex flex-col gap-1.5 max-w-[calc(100vw-1.5rem)]">
         <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full hud-panel text-[11px] sm:text-xs text-slate-200 w-fit">
-            <span id="phaseDot" class="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+            <span id="phaseDot" class="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_#43caff]"></span>
             <span id="phaseBadgeText" class="font-medium tracking-wide truncate">Fase 1 · Nube Primordial</span>
             <span class="text-slate-600">|</span>
             <span id="progressBadge" class="mono-num text-[10px] sm:text-[11px] text-sky-300">00.0%</span>
@@ -128,7 +128,7 @@
         <!-- Cabecera compacta -->
         <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-                <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0 shadow-[0_0_8px_#38bdf8]"></span>
+                <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0 shadow-[0_0_8px_#43caff]"></span>
                 <h1 class="text-xs font-semibold uppercase tracking-wider text-slate-200 truncate">Génesis Galáctica</h1>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -164,18 +164,18 @@
                 </div>
             </div>
 
-            <!-- Interruptor Ortogonal estricto: Horizontal (-12°) vs Vertical (90°) -->
+            <!-- Interruptor Ortogonal estricto: Diagonal (-38°) vs Vertical (90°) -->
             <div>
                 <div class="flex justify-between items-center text-[11px] text-slate-400 mb-1.5">
                     <span>Inclinación ortogonal</span>
-                    <span id="orientAngleLabel" class="mono-num text-sky-300">-12°</span>
+                    <span id="orientAngleLabel" class="mono-num text-sky-300">-38°</span>
                 </div>
                 <div class="grid grid-cols-2 gap-1.5">
                     <button id="btnHorizontal" class="ortho-btn active py-1.5 px-2.5 rounded-lg text-[11px] font-medium cursor-pointer flex items-center justify-center gap-1.5">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <ellipse cx="12" cy="12" rx="9" ry="3.5" stroke-width="1.8" transform="rotate(-12 12 12)"></ellipse>
                         </svg>
-                        <span>Horizontal (-12°)</span>
+                        <span>Diagonal (-38°)</span>
                     </button>
                     <button id="btnVertical" class="ortho-btn py-1.5 px-2.5 rounded-lg text-[11px] font-medium cursor-pointer flex items-center justify-center gap-1.5">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -191,9 +191,9 @@
                 <div>
                     <div class="flex justify-between text-[10px] text-slate-400 mb-1">
                         <span>Altura Y</span>
-                        <span id="heightVal" class="mono-num text-slate-200">+24</span>
+                        <span id="heightVal" class="mono-num text-slate-200">+33</span>
                     </div>
-                    <input type="range" id="heightSlider" min="-75" max="75" value="24" class="w-full">
+                    <input type="range" id="heightSlider" min="-75" max="75" value="33" class="w-full">
                 </div>
 
                 <div>
@@ -373,7 +373,7 @@
             0.1,
             2600
         );
-        camera.position.set(0, 24, 62);
+        camera.position.set(0, 33, 62);
 
         const renderer = new THREE.WebGLRenderer({
             canvas: document.getElementById('space'),
@@ -382,7 +382,7 @@
         });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 760 ? 1.25 : 2));
-        renderer.setClearColor(0x000000, 1);
+        renderer.setClearColor(0x030b1b, 1);
         container.appendChild(renderer.domElement);
 
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -409,15 +409,15 @@
 
         const colBulgeWhiteBlue = new THREE.Color('#f0f9ff'); // Blanco-azulado núcleo
         const colIceSky         = new THREE.Color('#bae6fd'); // Celeste hielo suave
-        const colSoftCyan       = new THREE.Color('#38bdf8'); // Cian suave en brazos
-        const colSapphire       = new THREE.Color('#0284c7'); // Azul zafiro
+        const colSoftCyan       = new THREE.Color('#43caff'); // Cian suave en brazos
+        const colSapphire       = new THREE.Color('#127beb'); // Azul zafiro
         const colCobalt         = new THREE.Color('#1d4ed8'); // Azul cobalto profundo
-        const colMidnight       = new THREE.Color('#0f172a'); // Azul medianoche bordes exteriores
+        const colMidnight       = new THREE.Color('#082052'); // Azul medianoche bordes exteriores
 
-        // Grupo principal con inclinación base fija a -12°
+        // Grupo principal con inclinación base fija a -38°
         const galaxyGroup = new THREE.Group();
         let isVerticalMode = false;
-        let targetRotZ = THREE.MathUtils.degToRad(-12);
+        let targetRotZ = THREE.MathUtils.degToRad(-38);
         let targetRotX = 0;
         galaxyGroup.rotation.z = targetRotZ;
         galaxyGroup.rotation.x = targetRotX;
@@ -712,7 +712,7 @@
 
         const coreOuterMat = new THREE.SpriteMaterial({
             map: nebulaTex,
-            color: new THREE.Color('#0284c7'),
+            color: new THREE.Color('#127beb'),
             transparent: true,
             opacity: 0.0,
             blending: THREE.AdditiveBlending,
@@ -836,7 +836,7 @@
 
         const shockGeo = new THREE.SphereGeometry(1.0, 84, 84);
 
-        // Onda de choque frontal exterior (Cian suave #38bdf8 + Zafiro #0284c7)
+        // Onda de choque frontal exterior (Cian suave #43caff + Zafiro #127beb)
         const outerShockMat = new THREE.ShaderMaterial({
             transparent: true,
             depthWrite: false,
@@ -846,8 +846,8 @@
                 uTime: { value: 0 },
                 uTurbulence: { value: 0.075 },
                 uOpacity: { value: 0.0 },
-                uOuterColor: { value: new THREE.Color('#38bdf8') },
-                uInnerColor: { value: new THREE.Color('#0284c7') }
+                uOuterColor: { value: new THREE.Color('#43caff') },
+                uInnerColor: { value: new THREE.Color('#127beb') }
             },
             vertexShader: shockVertexShader,
             fragmentShader: shockFragmentShader
@@ -1323,8 +1323,8 @@
             } else {
                 activeIdx = 3;
                 phaseBadgeText.textContent = 'Fase 4 · Galaxia Espiral Formada';
-                timelinePhaseDesc.textContent = '4. Galaxia Espiral de 4 brazos (-12°)';
-                phaseDot.className = 'w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]';
+                timelinePhaseDesc.textContent = '4. Galaxia Espiral de 4 brazos (-38°)';
+                phaseDot.className = 'w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_#43caff]';
             }
 
             phasePills.forEach((pill, i) => pill.classList.toggle('active', i === activeIdx));
@@ -1567,11 +1567,11 @@
                 btnHorizontal.classList.remove('active');
                 orientAngleLabel.textContent = '90°';
             } else {
-                targetRotZ = THREE.MathUtils.degToRad(-12);
+                targetRotZ = THREE.MathUtils.degToRad(-38);
                 targetRotX = 0;
                 btnHorizontal.classList.add('active');
                 btnVertical.classList.remove('active');
-                orientAngleLabel.textContent = '-12°';
+                orientAngleLabel.textContent = '-38°';
             }
         }
 
@@ -1589,7 +1589,7 @@
             isPlaying = true;
             playPauseBtn.textContent = 'Pausar';
             setOrthogonalMode(false);
-            camera.position.set(0, 24, 62);
+            camera.position.set(0, 33, 62);
             controls.target.set(0, 0, 0);
             controls.update();
             heightSlider.value = 24;
@@ -1671,7 +1671,7 @@
             const dt = Math.min(clock.getDelta(), 0.05);
             const elapsed = clock.getElapsedTime();
 
-            // Transición suave de orientación ortogonal (-12° horizontal o 90° vertical)
+            // Transición suave de orientación ortogonal (-38° horizontal o 90° vertical)
             galaxyGroup.rotation.z += (targetRotZ - galaxyGroup.rotation.z) * 0.1;
             galaxyGroup.rotation.x += (targetRotX - galaxyGroup.rotation.x) * 0.1;
 
@@ -1741,6 +1741,7 @@ Con mucho amor, tu Marlon. 💗
     <script src="app.js"></script>
 </body>
 </html>
+
 
 
 

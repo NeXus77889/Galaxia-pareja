@@ -1,7 +1,7 @@
 window.GALAXIA = {
  visual: {
    inclinacion: 24, // Inclinación del disco en el eje X, de 0 a 85
-   orientacion: -8, // Giro del disco en el eje Z, en grados
+   orientacion: -38, // Giro del disco en el eje Z, en grados
    velocidad: 1 // Multiplicador de la rotación galáctica
  },
  nombres: 'Tú y yo',
@@ -84,6 +84,7 @@ window.GALAXIA = {
   }
 ]
 };
+
 
 
 
