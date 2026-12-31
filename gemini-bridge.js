@@ -66,7 +66,26 @@
   spaceDustGeo.setAttribute('color',new THREE.BufferAttribute(spaceDustCol,3));
   backdrop.add(new THREE.Points(spaceDustGeo,new THREE.PointsMaterial({map:starTex,size:.55,
     vertexColors:true,transparent:true,opacity:.58,depthWrite:false,fog:false,blending:THREE.AdditiveBlending})));
-  const twinkleCount=smallDevice?750:2300;
+  // Filamentos de polvo azul y cyan a distintas distancias del observador.
+  const filamentCount=smallDevice?12000:48000;
+  const filamentGeo=new THREE.BufferGeometry(),filamentPos=new Float32Array(filamentCount*3);
+  const filamentCol=new Float32Array(filamentCount*3);
+  for(let i=0;i<filamentCount;i++){
+    const band=i%4,a=Math.random()*Math.PI*2,r=210+Math.random()*590;
+    const wave=Math.sin(a*(2+band)+r*.006+band*.9)*r*.21+
+      Math.sin(a*8-r*.009+band)*r*.045;
+    const spread=(Math.random()+Math.random()+Math.random()-1.5)*r*(.045+band*.012);
+    const y=wave+spread+(band-1.5)*r*.13;
+    const q=Math.sqrt(Math.max(.12,1-Math.min(.92,y*y/(r*r))));
+    filamentPos[i*3]=Math.cos(a)*r*q;filamentPos[i*3+1]=y;filamentPos[i*3+2]=Math.sin(a)*r*q;
+    const l=.16+Math.pow(Math.random(),1.4)*.70;
+    filamentCol[i*3]=l*.035;filamentCol[i*3+1]=l*(.48+Math.random()*.47);filamentCol[i*3+2]=l;
+  }
+  filamentGeo.setAttribute('position',new THREE.BufferAttribute(filamentPos,3));
+  filamentGeo.setAttribute('color',new THREE.BufferAttribute(filamentCol,3));
+  backdrop.add(new THREE.Points(filamentGeo,new THREE.PointsMaterial({map:starTex,size:.68,
+    vertexColors:true,transparent:true,opacity:.52,depthWrite:false,fog:false,blending:THREE.AdditiveBlending})));
+  const twinkleCount=smallDevice?1000:3200;
   const twinkleGeo=new THREE.BufferGeometry(),twinklePos=new Float32Array(twinkleCount*3);
   const twinkleCol=new Float32Array(twinkleCount*3),twinklePhase=new Float32Array(twinkleCount);
   for(let i=0;i<twinkleCount;i++){
