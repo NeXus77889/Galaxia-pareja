@@ -48,25 +48,25 @@
   backdrop.add(new THREE.Points(nearGeo,new THREE.PointsMaterial({map:starTex,size:.22,
     vertexColors:true,transparent:true,opacity:.48,depthWrite:false,blending:THREE.AdditiveBlending})));
   // Polvo celeste distante, con puntos pequeños y sin nubes desenfocadas.
-  const dustCount=smallDevice?6500:22000;
+  const dustCount=smallDevice?15000:62000;
   const spaceDustGeo=new THREE.BufferGeometry(),spaceDustPos=new Float32Array(dustCount*3);
   const spaceDustCol=new Float32Array(dustCount*3);
   for(let i=0;i<dustCount;i++){
     const a=Math.random()*Math.PI*2,r=190+Math.random()*620;
     const band=i%4!==0;
-    const y=band?Math.sin(a*2.0+.8)*r*.23+
-      (Math.random()+Math.random()+Math.random()-1.5)*r*.16:(Math.random()*2-1)*r;
+    const y=band?Math.sin(a*2.0+.8)*r*.23+Math.sin(a*5+r*.012)*r*.08+
+      (Math.random()+Math.random()+Math.random()-1.5)*r*.18:(Math.random()*2-1)*r;
     const k=Math.sqrt(Math.max(.1,1-Math.min(.95,(y/r)*(y/r))));
     spaceDustPos[i*3]=Math.cos(a)*r*k;spaceDustPos[i*3+1]=y;spaceDustPos[i*3+2]=Math.sin(a)*r*k;
     const l=.25+Math.random()*.60;
-    spaceDustCol[i*3]=l*(.08+Math.random()*.18);
-    spaceDustCol[i*3+1]=l*(.52+Math.random()*.33);spaceDustCol[i*3+2]=l;
+    spaceDustCol[i*3]=l*(.035+Math.random()*.12);
+    spaceDustCol[i*3+1]=l*(.62+Math.random()*.35);spaceDustCol[i*3+2]=l;
   }
   spaceDustGeo.setAttribute('position',new THREE.BufferAttribute(spaceDustPos,3));
   spaceDustGeo.setAttribute('color',new THREE.BufferAttribute(spaceDustCol,3));
-  backdrop.add(new THREE.Points(spaceDustGeo,new THREE.PointsMaterial({map:starTex,size:.38,
-    vertexColors:true,transparent:true,opacity:.42,depthWrite:false,fog:false,blending:THREE.AdditiveBlending})));
-  const twinkleCount=smallDevice?500:1400;
+  backdrop.add(new THREE.Points(spaceDustGeo,new THREE.PointsMaterial({map:starTex,size:.55,
+    vertexColors:true,transparent:true,opacity:.58,depthWrite:false,fog:false,blending:THREE.AdditiveBlending})));
+  const twinkleCount=smallDevice?750:2300;
   const twinkleGeo=new THREE.BufferGeometry(),twinklePos=new Float32Array(twinkleCount*3);
   const twinkleCol=new Float32Array(twinkleCount*3),twinklePhase=new Float32Array(twinkleCount);
   for(let i=0;i<twinkleCount;i++){
@@ -120,13 +120,13 @@
     'attribute float aSpeed,aSize,aPhase;',
     'uniform float uOrbit,uTime,uPixel,uReference,uOpacity,uCoreSoft,uBackground;',
     'varying vec3 vColor;varying float vAlpha;',
-    'void main(){vec3 p=position;float a=-aSpeed*uOrbit+uBackground*uTime*.0017,c=cos(a),s=sin(a);',
+    'void main(){vec3 p=position;float a=-aSpeed*uOrbit+uBackground*uTime*.0030,c=cos(a),s=sin(a);',
     'p.xz=vec2(c*p.x-s*p.z,s*p.x+c*p.z);',
     'vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;',
     'gl_PointSize=clamp(aSize*uPixel*clamp(uReference/max(12.,-mv.z),.55,2.2),1.,7.);',
     'float coreFade=mix(.46,1.,smoothstep(1.,10.,length(p.xz)));',
     'float pulse=sin(uTime*(.65+fract(aPhase)*.7)+aPhase*6.283);',
-    'vColor=color;vAlpha=uOpacity*mix(1.,coreFade,uCoreSoft)*(.78+.22*pulse+uBackground*.12*pulse);}'
+    'vColor=color;vAlpha=uOpacity*mix(1.,coreFade,uCoreSoft)*(.78+.22*pulse+uBackground*.20*pulse);}'
   ].join(' ');
   const crispFragment=[
     'varying vec3 vColor;varying float vAlpha;uniform float uBackground;',
@@ -139,6 +139,7 @@
     const geo=new THREE.BufferGeometry(),pos=new Float32Array(count*3),col=new Float32Array(count*3);
     const speed=new Float32Array(count),size=new Float32Array(count),phase=new Float32Array(count);
     const colors=['#42c9ff','#83e4ff','#bdefff','#2b9ce8','#e0f7ff'].map(c=>new THREE.Color(c));
+    const backgroundColors=['#19bfff','#39e5ff','#70dbff','#168de8','#a5efff'].map(c=>new THREE.Color(c));
     let anchor=0;
     for(let i=0;i<count;i++){
       let x,y,z;
@@ -166,9 +167,10 @@
         speed[i]=.22/Math.pow(rr+2.4,.62);
       }
       pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z;
-      const c=colors[Math.floor(Math.random()*colors.length)],l=.26+Math.pow(Math.random(),.65)*.70;
+      const palette=isBackground?backgroundColors:colors;
+      const c=palette[Math.floor(Math.random()*palette.length)],l=.26+Math.pow(Math.random(),.65)*.70;
       col[i*3]=c.r*l;col[i*3+1]=c.g*l;col[i*3+2]=c.b*l;
-      size[i]=isBackground ? .65+Math.random()*1.25 : 1.65+Math.pow(Math.random(),3)*2.8;
+      size[i]=isBackground ? .75+Math.random()*1.45 : 1.65+Math.pow(Math.random(),3)*2.8;
       phase[i]=Math.random()*20;
     }
     geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
@@ -185,7 +187,7 @@
     (isBackground?backdrop:galaxyGroup).add(obj);crispMaterials.push({mat,isBackground});
   }
   crispField(smallDevice?34000:145000,false);
-  crispField(smallDevice?18000:85000,true);
+  crispField(smallDevice?30000:135000,true);
   function updateCrisp(){
     const fade=smoothstep(.50,.80,progress);
     for(const f of crispMaterials){
