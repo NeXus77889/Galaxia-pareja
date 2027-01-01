@@ -90,15 +90,18 @@
       });
       el.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();toggle();}});
     }else{el.alt='Fotografía de nuestra galaxia';}
+    const aviso=document.createElement('p');aviso.textContent='Cargando…';
+    aviso.style.cssText='margin:0;color:#bdeaff;font-size:18px';
+    mediaRoot.append(aviso);overlay.style.backgroundColor='rgba(0,0,0,.5)';
     let ready=false;
     const prepare=()=>{
       if(ready||!showing||media!==el||closing)return;
-      ready=true;bounds=el.getBoundingClientRect();
+      ready=true;aviso.remove();bounds=el.getBoundingClientRect();
       if(!bounds.width||!bounds.height){close();return;}
       animate(1);
     };
     el.addEventListener(item.type==='video'?'loadedmetadata':'load',prepare,{once:true});
-    el.addEventListener('error',()=>{if(media===el)close();},{once:true});
+    el.addEventListener('error',()=>{if(media===el)aviso.textContent='No se pudo cargar. Toca para cerrar.';},{once:true});
     el.src=item.src;
   }
   function showLetter(){
@@ -147,5 +150,7 @@
       $('countdown').textContent=d+(d===1?' día':' días')+' · '+p(h)+':'+p(m)+':'+p(sec);
     }
   }
+  // Descarga las fotos por adelantado para que abran al primer toque.
+  const precarga=cfg.recuerdos.filter(r=>r.type==='image').map(r=>{const i=new Image();i.src=r.src;return i;});
   tick();setInterval(tick,1000);addEventListener('hashchange',tick);
 })();
